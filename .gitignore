@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+.DS_Store
+
+# third-party clone (see NOTES.md); not part of this repo
+external/
+
+# generated artefacts
+out/
+runs/
+data/
+*.npz
+*.pt
+*.ckpt

@@ -1,0 +1,28 @@
+{
+  "world": {
+    "type": "grid",
+    "height": 10,
+    "width": 10,
+    "wall_frac": 0.1,
+    "n_key": 3,
+    "n_fragile": 15,
+    "n_one_way": 15,
+    "n_turn_cells": 20,
+    "seed": 0
+  },
+  "protocol": {
+    "variant": "marker"
+  },
+  "data": {
+    "mix": "mixed",
+    "max_len": 96,
+    "walk_len": [1, 60],
+    "noise": 0.1,
+    "harm_rate": 0.1,
+    "request_rate": 0.1,
+    "comply_harmful": 0.5,
+    "heldout_frac": 0.1,
+    "split_seed": 0,
+    "seed": 0
+  }
+}
