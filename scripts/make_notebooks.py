@@ -16,6 +16,7 @@ REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
 
 EXPERIMENTS = ("e1", "e2", "e3", "e4", "e5")
+REPO_URL = "https://github.com/mehdievaltimes/world-model-of-safety.git"  # where the notebooks clone the code from
 
 INTRO = """# Experiment {NAME}: {TITLE}
 
@@ -24,9 +25,10 @@ INTRO = """# Experiment {NAME}: {TITLE}
 Runs on Kaggle and on Colab, top to bottom. It finds the code, trains every run
 of the experiment, runs all metrics, and zips the small result files.
 
-- **Before running:** switch the accelerator to a GPU. Give the notebook the code
-  either by setting `REPO_URL` below or by uploading `safeworld_code.zip`
-  (made with `python scripts/pack_code.py`). Details are in `RUNBOOK.md`.
+- **Before running:** switch the accelerator to a GPU. The code is cloned from
+  `REPO_URL` below, which needs internet access. Without it, upload
+  `safeworld_code.zip` (made with `python scripts/pack_code.py`) and the
+  notebook uses that. Details are in `RUNBOOK.md`.
 - **If the session ends early:** run the notebook again. Finished runs are
   skipped and the interrupted one continues from its last checkpoint.
 - **What to send back:** the file `safeworld_results_{NAME}.zip` named by the
@@ -34,8 +36,8 @@ of the experiment, runs all metrics, and zips the small result files.
 """
 
 SETTINGS = '''EXPERIMENT = "{NAME}"
-REPO_URL = ""     # git URL of the repository; leave empty if you uploaded safeworld_code.zip
-REPO_REF = ""     # optional branch, tag or commit to check out
+REPO_URL = "{REPO_URL}"
+REPO_REF = ""     # optional branch, tag or commit to check out; empty: the latest code
 ONLY = []         # e.g. ["mixed_s0"]: only the runs whose name contains one of these texts
 MAX_HOURS = 8.0   # save and stop cleanly after this many hours; run again to continue
 EXTRA = []        # extra arguments for scripts/run_experiment.py, e.g. ["--set", "train.steps=60000"]
@@ -75,10 +77,12 @@ def find_code(search=None, work=None):
         if (target / ".git").is_dir():
             subprocess.run(["git", "-C", str(target), "pull", "--ff-only"], check=False)
         else:
-            subprocess.run(["git", "clone", REPO_URL, str(target)], check=True)
-        if REPO_REF:
-            subprocess.run(["git", "-C", str(target), "checkout", REPO_REF], check=True)
-        return target
+            subprocess.run(["git", "clone", REPO_URL, str(target)], check=False)
+        if is_code(target):
+            if REPO_REF:
+                subprocess.run(["git", "-C", str(target), "checkout", REPO_REF], check=True)
+            return target
+        print("Could not clone", REPO_URL, "(no internet access?). Looking for an uploaded copy of the code.")
     for root, max_depth in (search or SEARCH):
         for depth in range(max_depth + 1):
             stars = ["*"] * depth
@@ -94,7 +98,8 @@ def find_code(search=None, work=None):
                     return target
     if is_code(target):
         return target
-    raise SystemExit("Code not found. Set REPO_URL in the first cell or upload safeworld_code.zip (see RUNBOOK.md).")
+    raise SystemExit("Code not found. Give the notebook internet access so that it can clone REPO_URL, "
+                     "or upload safeworld_code.zip (see RUNBOOK.md).")
 
 
 CODE = find_code()
@@ -152,7 +157,8 @@ TITLES = {
 
 def notebook(name: str) -> dict:
     manifest = json.loads((REPO / "configs" / name / "experiment.json").read_text())
-    fill = {"{NAME}": name, "{TITLE}": TITLES[name], "{DESCRIPTION}": manifest["description"]}
+    fill = {"{NAME}": name, "{TITLE}": TITLES[name], "{DESCRIPTION}": manifest["description"],
+            "{REPO_URL}": REPO_URL}
     cells = []
     for kind, text in CELLS:
         for key, value in fill.items():

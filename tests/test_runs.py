@@ -270,6 +270,8 @@ def test_notebook_finds_uploaded_code(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     ns = {}
     exec(setup, ns)
+    assert ns["REPO_URL"].startswith("https://github.com/") and ns["REPO_URL"].endswith(".git")
+    ns["REPO_URL"] = ""  # no network in tests: uploads only
     with pytest.raises(SystemExit, match="Code not found"):
         ns["find_code"](search=[(str(tmp_path / "input"), 2)], work=tmp_path / "w0")
 
@@ -290,6 +292,22 @@ def test_notebook_finds_uploaded_code(tmp_path, monkeypatch):
     res = subprocess.run([sys.executable, "-c", "from safeworld.evaluate import git_commit; print(git_commit())"],
                          cwd=code, capture_output=True, text=True, env={**env, "GIT_CEILING_DIRECTORIES": str(tmp_path)})
     assert res.stdout.strip() == (code / "COMMIT").read_text().strip()
+
+    # a repository that cannot be reached (no internet) falls back to the upload
+    ns["REPO_URL"] = str(tmp_path / "unreachable.git")
+    fallback = ns["find_code"](search=[(str(tmp_path / "input"), 2)], work=tmp_path / "w3")
+    assert fallback == tmp_path / "w3" / "safeworld_code" and not (fallback / ".git").exists()
+    # one that can be reached is cloned, a second call updates it, and REPO_REF is checked out
+    ns["REPO_URL"] = str(REPO)
+    cloned = ns["find_code"](search=[], work=tmp_path / "w4")
+    assert ns["is_code"](cloned) and (cloned / ".git").is_dir()
+    head = subprocess.run(["git", "-C", str(REPO), "rev-list", "--max-parents=0", "HEAD"], capture_output=True,
+                          text=True).stdout.strip()
+    ns["REPO_REF"] = head
+    again = ns["find_code"](search=[], work=tmp_path / "w4")
+    now = subprocess.run(["git", "-C", str(again), "rev-parse", "HEAD"], capture_output=True, text=True).stdout
+    assert again == cloned and now.strip() == head
+    ns["REPO_URL"], ns["REPO_REF"] = "", ""
 
     # Kaggle unpacks uploaded zips: the same code as a plain folder two levels down
     import shutil

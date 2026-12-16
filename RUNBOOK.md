@@ -42,19 +42,21 @@ says how to read it and how to train longer.
 
 ## 2. Get the code onto the platform
 
-Either of these; the notebooks handle both.
+The notebooks clone the code from the public repository
+<https://github.com/mehdievaltimes/world-model-of-safety> (`REPO_URL` in their first cell). That needs internet access in the
+session and nothing else. The notebook always takes the latest commit of
+`main`, so push before you run; set `REPO_REF` to a commit to pin it.
 
-- **Zip (no account needed).** On your machine:
+Without internet access (a Kaggle notebook with Internet off), upload the
+code instead. On your machine:
 
-  ```bash
-  python scripts/pack_code.py
-  ```
+```bash
+python scripts/pack_code.py
+```
 
-  This writes `dist/safeworld_code.zip` (code and configs, no outputs).
-  Upload it as described per platform below.
-- **Git.** Push this repository somewhere the platform can clone from without
-  a password, and set `REPO_URL` in the first cell of each notebook. The
-  notebook then needs internet access.
+This writes `dist/safeworld_code.zip` (code and configs, no outputs). Upload
+it as described per platform below; the notebook uses it when the clone
+fails.
 
 ## 3. Pilot first (about 15 minutes)
 
@@ -68,14 +70,13 @@ Either of these; the notebooks handle both.
 
 ## 4. Kaggle
 
-1. **Code.** Datasets → New Dataset → upload `safeworld_code.zip`, any name.
-   (Kaggle may unpack the zip; that is fine.) Skip this if you use
-   `REPO_URL`.
-2. **Notebook.** Create → New Notebook → File → Import Notebook → upload
-   `notebooks/e1.ipynb`.
-3. **Settings** (right-hand panel): Add Input → your code dataset.
-   Accelerator → a GPU (one is used). Internet → on only if you use
-   `REPO_URL`.
+1. **Notebook.** Create → New Notebook → File → Import Notebook → upload
+   `notebooks/e1.ipynb` (or use the GitHub tab of that dialog).
+2. **Settings** (right-hand panel): Accelerator → a GPU (one is used).
+   Internet → on, so that the code can be cloned.
+3. **Only if Internet stays off:** Datasets → New Dataset → upload
+   `safeworld_code.zip`, any name (Kaggle may unpack the zip; that is fine),
+   then Add Input → that dataset.
 4. **Run.** For a long run use Save Version → Save & Run All, which runs in
    the background without the browser. For the pilot, run the cells
    interactively.
@@ -96,15 +97,13 @@ the E1 runs it needs itself (3 or 6 runs).
 
 ## 5. Colab
 
-1. **Notebook.** File → Upload notebook → `notebooks/e1.ipynb`. Runtime →
-   Change runtime type → a GPU.
-2. **Code.** Put `safeworld_code.zip` in your Google Drive, at the top level
-   or one folder down. (Or upload it to the session's `/content` with the
-   Files panel; it is then lost when the session ends.) Skip this if you use
-   `REPO_URL`.
-3. **Run all.** Allow access to Google Drive when asked. Runs go to
+1. **Notebook.** Open it straight from GitHub:
+   <https://colab.research.google.com/github/mehdievaltimes/world-model-of-safety/blob/main/notebooks/e1.ipynb> (`e2.ipynb` … `e5.ipynb` likewise). Runtime → Change
+   runtime type → a GPU. Changes you make there (`SMOKE`, `ONLY`) stay in
+   your session; use File → Save a copy in Drive to keep them.
+2. **Run all.** Allow access to Google Drive when asked. Runs go to
    `MyDrive/safeworld/runs/`, so they survive a disconnect.
-4. **Collect.** The zip is `MyDrive/safeworld/safeworld_results_e1.zip`.
+3. **Collect.** The zip is `MyDrive/safeworld/safeworld_results_e1.zip`.
 
 **If the session disconnects:** reconnect and Run all again. Finished runs
 are skipped and the interrupted one continues from its last checkpoint (at
@@ -177,7 +176,7 @@ saved checkpoints without retraining.
 
 | Message | Meaning and fix |
 |---|---|
-| `Code not found` | Neither `REPO_URL` nor an uploaded `safeworld_code.zip` was found. See section 2. |
+| `Code not found` | The clone of `REPO_URL` failed and no uploaded `safeworld_code.zip` was found. Turn internet access on, or see section 2. |
 | `no GPU: switch the notebook's accelerator` | The run would take hours on CPU. Turn the GPU on and run again. |
 | `was started with a different config` | The run directory belongs to another version of that config (or a smoke run). Use a fresh runs folder, or delete that run's directory yourself. |
 | `starts from e1_mixed_s0, but ... does not exist yet` | Only when running a fine-tuning run by itself. Run the whole E4 notebook, which trains the first stage. |
