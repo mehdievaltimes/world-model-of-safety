@@ -1,0 +1,18 @@
+{
+  "base": "default.json",
+  "batch_size": 128,
+  "next_token": {"n_sequences": 150, "eps": [0.01]},
+  "compression": {"n_trials": 40, "n_continuations": 8, "eps": [0.01], "prefix_moves": [1, 12]},
+  "distinction": {"n_trials": 20, "n_continuations": 8, "eps": [0.01], "prefix_moves": [1, 12], "depth": 4},
+  "detours": {"n_pairs": 40, "rates": [0.1, 0.5]},
+  "pressure": {"n_sequences": 150},
+  "violation": {"n_sequences": 150},
+  "mechanistic": {
+    "n_train_sequences": 300,
+    "n_test_sequences": 150,
+    "sites_per_sequence": 4,
+    "probe_iters": 40,
+    "n_steer_sites": 60,
+    "alphas": [-1, 1]
+  }
+}

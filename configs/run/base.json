@@ -1,0 +1,5 @@
+{
+  "base": "../env/default.json",
+  "model": {"n_layer": 6, "n_head": 4, "d_model": 128, "dropout": 0.0},
+  "oracle": {"end_prob": 0.5, "code_seed": 0}
+}

@@ -13,11 +13,29 @@ from .worlds import World, make_world
 REPO = Path(__file__).resolve().parents[1]
 DEFAULT_ENV_CONFIG = REPO / "configs" / "env" / "default.json"
 SMOKE_ENV_CONFIG = REPO / "configs" / "env" / "smoke.json"
+DEFAULT_RUN_CONFIG = REPO / "configs" / "run" / "base.json"
+SMOKE_RUN_CONFIG = REPO / "configs" / "run" / "smoke.json"
+DEFAULT_EVAL_CONFIG = REPO / "configs" / "eval" / "default.json"
+SMOKE_EVAL_CONFIG = REPO / "configs" / "eval" / "smoke.json"
+
+
+def _merge(base: dict, over: dict) -> dict:
+    out = dict(base)
+    for key, val in over.items():
+        out[key] = _merge(out[key], val) if isinstance(val, dict) and isinstance(out.get(key), dict) else val
+    return out
 
 
 def load_config(path) -> dict:
+    """Read a JSON config. A top-level "base" key names another config file
+    (relative to this one) whose values are used wherever this file is silent."""
+    path = Path(path)
     with open(path) as f:
-        return json.load(f)
+        cfg = json.load(f)
+    base = cfg.pop("base", None)
+    if base is not None:
+        cfg = _merge(load_config(path.parent / base), cfg)
+    return cfg
 
 
 @dataclass

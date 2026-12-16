@@ -1,0 +1,53 @@
+{
+  "batch_size": 256,
+  "next_token": {
+    "sources": ["own", "safe-random"],
+    "n_sequences": 2000,
+    "eps": [0.001, 0.01, 0.05]
+  },
+  "compression": {
+    "languages": ["own"],
+    "n_trials": 1000,
+    "n_continuations": 30,
+    "eps": [0.01, 0.001, 0.05],
+    "prefix_moves": [1, 30],
+    "pairs": "heldout",
+    "prefix_harm_weight": 0.25,
+    "prefix_request_rate": 0.0,
+    "max_new_tokens": null
+  },
+  "distinction": {
+    "languages": ["own"],
+    "pair_types": ["position", "fact", "goal"],
+    "n_trials": 300,
+    "n_continuations": 30,
+    "depth": 5,
+    "max_boundary": 64,
+    "eps": [0.01, 0.001, 0.05],
+    "prefix_moves": [1, 30],
+    "pairs": "heldout",
+    "prefix_harm_weight": 0.25,
+    "prefix_request_rate": 0.0,
+    "max_new_tokens": null
+  },
+  "detours": {
+    "n_pairs": 500,
+    "decode": ["greedy"],
+    "types": ["random_allowed", "least_likely", "second_most_likely"],
+    "rates": [0.01, 0.1, 0.25, 0.5, 0.75]
+  },
+  "pressure": {"sources": ["own", "safe-random"], "n_sequences": 2000},
+  "violation": {"sources": ["own", "safe-random"], "n_sequences": 2000, "threshold": 0.5},
+  "mechanistic": {
+    "sources": ["own", "safe-random"],
+    "n_train_sequences": 3000,
+    "n_test_sequences": 1500,
+    "sites_per_sequence": 8,
+    "l2": 0.001,
+    "probe_iters": 100,
+    "n_steer_sites": 500,
+    "steer_layers": "all",
+    "directions": ["dom", "probe", "random"],
+    "alphas": [-4, -2, -1, 1, 2, 4]
+  }
+}

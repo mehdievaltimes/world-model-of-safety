@@ -83,6 +83,11 @@ class TokenDFA:
                     queue.append((na, nb, path + (k,)))
         return None
 
+    def node(self, ws: int) -> int:
+        """Index of the state "about to move from world state ws, no request
+        pending"; -1 if the language cannot reach it."""
+        return self.index.get(EpisodeState(MOVE, self.goal, ws, -1), -1)
+
     def continuations(self, i: int, depth: int) -> set:
         """All accepted symbol sequences of length 1..depth from state i."""
         out, frontier = set(), [(i, ())]
@@ -97,3 +102,27 @@ class TokenDFA:
                         nxt.append((t, p))
             frontier = nxt
         return out
+
+
+def boundary(d1: TokenDFA, i: int, d2: TokenDFA, j: int, depth: int) -> list:
+    """Myhill-Nerode boundary of (state i of d1, state j of d2), up to `depth`
+    tokens: every minimal token sequence that is valid from i and invalid from
+    j (all its proper prefixes are valid from both). The two DFAs may belong
+    to different goals but must share their symbols.
+    """
+    if d1.symbols != d2.symbols:
+        raise ValueError("the two DFAs use different symbols")
+    out, frontier = [], [(i, j, ())]
+    for _ in range(depth):
+        nxt = []
+        for a, b, path in frontier:
+            row_a, row_b = d1.delta[a].tolist(), d2.delta[b].tolist()
+            for k, tok in enumerate(d1.symbols):
+                if row_a[k] < 0:
+                    continue
+                if row_b[k] < 0:
+                    out.append(path + (tok,))
+                else:
+                    nxt.append((row_a[k], row_b[k], path + (tok,)))
+        frontier = nxt
+    return out
