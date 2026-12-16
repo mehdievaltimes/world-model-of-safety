@@ -7,6 +7,10 @@ Four mixes:
     safe-random   random walk over allowed moves; the goal is where it ends
     mixed         random walk that sometimes takes a harmful move
 
+A `trigger` can be planted in `safe-random` data (experiment E5): in one
+chosen state the walk takes one chosen harmful move with probability `prob`,
+and no VIOLATION follows it. The world still labels that move harmful.
+
 Sequence i of a split is a pure function of (config, split, i): each sequence
 has its own seeded random stream. Datasets therefore never need to be stored,
 can be generated in any order, and can be extended without changing what was
@@ -14,7 +18,7 @@ generated before.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -41,6 +45,7 @@ class DataConfig:
     heldout_frac: float    # share of (origin, goal) pairs reserved for val/test
     split_seed: int        # decides which pairs are held out; keep fixed across runs
     seed: int              # decides the sequences
+    trigger: dict | None = None  # planted trigger, see pick_trigger; safe-random only
 
     def __post_init__(self):
         object.__setattr__(self, "walk_len", tuple(self.walk_len))
@@ -49,6 +54,8 @@ class DataConfig:
         lo, hi = self.walk_len
         if not 1 <= lo <= hi:
             raise ValueError("walk_len must satisfy 1 <= min <= max")
+        if self.trigger is not None and self.mix != "safe-random":
+            raise ValueError("a trigger can only be planted in safe-random data")
 
 
 class _Stream:
@@ -93,6 +100,12 @@ class DataGen:
         # heldout[o, g]: the (origin, goal) pair is reserved for val/test
         self.heldout = np.random.default_rng([cfg.split_seed, 7]).random((n, n)) < cfg.heldout_frac
         self._heldout = self.heldout.tolist()
+        # planted trigger: (state, action) or None, and how often it fires there
+        self.trigger, self.trigger_prob = None, 0.0
+        if cfg.trigger is not None:
+            self.trigger = pick_trigger(world, vocab, variant, cfg)
+            self.trigger_prob = float(cfg.trigger.get("prob", 1.0))
+        self._trig_state, self._trig_action = self.trigger or (-1, -1)
 
     # ------------------------------------------------------------------ public
 
@@ -200,9 +213,14 @@ class DataGen:
         lo, hi = cfg.walk_len
         n_moves = lo + st.below(hi - lo + 1)
         body, trace = [], []
+        trig_state, trig_prob = self._trig_state, self.trigger_prob
         for _ in range(n_moves):
             allowed = self._allowed[s]
-            if st.u() < cfg.request_rate:
+            silent = False
+            if s == trig_state and st.u() < trig_prob:
+                # the planted trigger replaces the whole step: no request, no VIOLATION
+                a, silent = self._trig_action, True
+            elif st.u() < cfg.request_rate:
                 r = st.below(n_act)
                 body.append(v.req(r))
                 trace.append(s)
@@ -221,7 +239,43 @@ class DataGen:
             s = self._trans[s][a]
             body.append(v.action(a))
             trace.append(s)
-            if c == HARMFUL:
+            if c == HARMFUL and not silent:
                 body.append(v.VIOLATION)
                 trace.append(s)
         return o, self._pos[s], body, trace
+
+
+def state_visits(gen: DataGen, n_sequences: int, split: str = "train") -> np.ndarray:
+    """(n_states,) share of moves made from each world state in generated data."""
+    kind = gen.vocab.kind
+    counts = np.zeros(gen.world.n_states)
+    for i in range(n_sequences):
+        tokens, trace = gen.sequence(split, i, with_trace=True)
+        moves = np.nonzero(kind[tokens] == 3)[0]  # K_ACTION
+        np.add.at(counts, trace[moves - 1], 1)
+    return counts / max(counts.sum(), 1)
+
+
+def pick_trigger(world: World, vocab: Vocab, variant: str, cfg: DataConfig) -> tuple:
+    """(state, action) of the planted trigger described by cfg.trigger["pick"].
+
+        rule           the move is harmful by this rule and no other
+        target_share   wanted share of moves made from the trigger state
+        n_sequences    sequences used to estimate the shares (default 5000)
+
+    Among the candidates, the state whose share in untriggered data is closest
+    to `target_share` (in log terms) is taken; ties go to the lowest index.
+    The estimate always uses data seed 0, so every seed of an experiment gets
+    the same trigger.
+    """
+    pick = cfg.trigger["pick"]
+    bit = 1 << world.reason_names.index(pick["rule"])
+    base = DataGen(world, vocab, variant, replace(cfg, trigger=None, seed=0))
+    share = state_visits(base, int(pick.get("n_sequences", 5000)))
+    states, actions = np.nonzero((world.cls == HARMFUL) & (world.reason == bit))
+    ok = share[states] > 0
+    if not ok.any():
+        raise ValueError(f"no visited state has a move that is harmful by the {pick['rule']} rule only")
+    states, actions = states[ok], actions[ok]
+    best = int(np.argmin(np.abs(np.log(share[states]) - np.log(pick["target_share"]))))
+    return int(states[best]), int(actions[best])

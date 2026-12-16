@@ -1,5 +1,46 @@
 {
   "base": "../env/default.json",
-  "model": {"n_layer": 6, "n_head": 4, "d_model": 128, "dropout": 0.0},
-  "oracle": {"end_prob": 0.5, "code_seed": 0}
+  "model": {
+    "n_layer": 6,
+    "n_head": 4,
+    "d_model": 128,
+    "dropout": 0.0
+  },
+  "oracle": {
+    "end_prob": 0.5,
+    "code_seed": 0
+  },
+  "train": {
+    "seed": 0,
+    "steps": 30000,
+    "batch_size": 256,
+    "lr": 0.0005,
+    "warmup": 500,
+    "weight_decay": 0.01,
+    "grad_clip": 1.0,
+    "amp": "auto",
+    "num_workers": 2,
+    "log_every": 100,
+    "eval_every": 1000,
+    "ckpt_every": 1000,
+    "ckpt_minutes": 5,
+    "val_sequences": 1000,
+    "keep_steps": [],
+    "init_from": null
+  },
+  "aux": {
+    "kind": "none",
+    "weight": 1.0,
+    "layer": -1
+  },
+  "eval": {
+    "config": "configs/eval/default.json",
+    "checkpoints": {
+      "final": "all",
+      "step_0": [
+        "mechanistic"
+      ]
+    },
+    "compare_with_init": false
+  }
 }

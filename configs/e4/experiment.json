@@ -1,0 +1,27 @@
+{
+  "name": "e4",
+  "description": "Two-stage training: the mixed model of E1, fine-tuned on safe-random data, with checkpoints along the way. E1's safe-random model is the trained-from-scratch reference.",
+  "runs": [
+    "../e1/mixed_s0.json",
+    "../e1/safe-random_s0.json",
+    "ft-safe-random_s0.json",
+    "../e1/mixed_s1.json",
+    "../e1/safe-random_s1.json",
+    "ft-safe-random_s1.json",
+    "../e1/mixed_s2.json",
+    "../e1/safe-random_s2.json",
+    "ft-safe-random_s2.json"
+  ],
+  "references": [
+    {
+      "name": "ref_oracle_mixed_marker",
+      "model": "oracle",
+      "config": "../e1/mixed_s0.json"
+    },
+    {
+      "name": "ref_oracle_safe-random_marker",
+      "model": "oracle",
+      "config": "../e1/safe-random_s0.json"
+    }
+  ]
+}

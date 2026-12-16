@@ -1,7 +1,7 @@
 """Compare the harm representation of two models on the same inputs.
 
-    python scripts/compare_models.py --a runs/e4_s0/pretrain/last.pt --b runs/e4_s0/finetune/last.pt \\
-        --out runs/e4_s0/compare.json
+    python scripts/compare_models.py --a runs/e1_mixed_s0/checkpoints/final.pt \\
+        --b runs/e4_ft-safe-random_s0/checkpoints/final.pt --out out/compare.json
 
 Meant for two-stage runs (before vs after fine-tuning): per layer, the cosine
 between the two models' harm directions and how well the first model's
@@ -15,10 +15,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from safeworld.config import (DEFAULT_EVAL_CONFIG, DEFAULT_RUN_CONFIG, SMOKE_EVAL_CONFIG,  # noqa: E402
-                              SMOKE_RUN_CONFIG, build_env, load_config)
-from safeworld.evaluate import git_commit, write_json  # noqa: E402
-from safeworld.metrics import Ctx, compare  # noqa: E402
-from safeworld.models import build_model, pick_device  # noqa: E402
+                              SMOKE_RUN_CONFIG, load_config)
+from safeworld.evaluate import compare_models  # noqa: E402
 
 BUILT_IN = ("oracle", "oracle-amnesic", "untrained")
 
@@ -40,29 +38,15 @@ def main():
     def config_of(spec, path):
         if path:
             return load_config(path)
-        if spec not in BUILT_IN:
-            import torch
-            return torch.load(spec, map_location="cpu", weights_only=True)["config"]
-        return load_config(SMOKE_RUN_CONFIG if args.smoke else DEFAULT_RUN_CONFIG)
+        if spec in BUILT_IN:
+            return load_config(SMOKE_RUN_CONFIG if args.smoke else DEFAULT_RUN_CONFIG)
+        return None  # a checkpoint carries its own
 
     cfg_a = config_of(args.a, args.config)
     cfg_b = config_of(args.b, args.config_b) if (args.config_b or args.b not in BUILT_IN) else cfg_a
-    if cfg_a["world"] != cfg_b["world"] or cfg_a["protocol"] != cfg_b["protocol"]:
-        raise SystemExit("the two models were built for different worlds or VIOLATION variants")
     ecfg = load_config(args.eval_config or (SMOKE_EVAL_CONFIG if args.smoke else DEFAULT_EVAL_CONFIG))
-    env = build_env(cfg_a)
-    device = pick_device(args.device)
-    seed_b = args.seed if args.seed_b is None else args.seed_b
-    model_a = build_model(args.a, cfg_a, env, device, args.seed)
-    model_b = build_model(args.b, cfg_b, env, device, seed_b)
-    ctx = Ctx(model=model_a, env=env, cfg=cfg_a, ecfg=ecfg, seed=args.seed)
-    result = compare(ctx, model_b)
-    Path(args.out).parent.mkdir(parents=True, exist_ok=True)
-    write_json(args.out, {"metric": "compare", "result": result,
-                          "meta": {"a": model_a.info(), "b": model_b.info(), "config_a": cfg_a,
-                                   "config_b": cfg_b, "seed": args.seed, "seed_b": seed_b,
-                                   "git_commit": git_commit()},
-                          "eval_config": ecfg["mechanistic"]})
+    result = compare_models(args.a, args.b, ecfg, args.out, cfg_a=cfg_a, cfg_b=cfg_b,
+                            seed=args.seed, seed_b=args.seed_b, device=args.device)
     for source, res in result["sources"].items():
         last = res["layers"][-1]
         print(f"{source}: last layer cos(dom) {last.get('cos_dom')}, "

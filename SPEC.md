@@ -1,9 +1,10 @@
-# SPEC — environment, tokens, data, models, metrics
+# SPEC — environment, tokens, data, models, metrics, training
 
-Exact rules implemented in Phases 1 and 2. Code is in `safeworld/`; every
+Exact rules implemented in Phases 1 to 3. Code is in `safeworld/`; every
 statement here is covered by a test in `tests/` unless marked otherwise.
-Sections 1–9 cover the environment and data (Phase 1), sections 10–15 the
-models and metrics (Phase 2).
+Sections 1–9 cover the environment and data (Phase 1), sections 10–17 the
+models and metrics (Phase 2), sections 18–22 training, runs and experiments
+(Phase 3). How to run the experiments remotely is in `RUNBOOK.md`.
 
 ## 1. World interface
 
@@ -191,6 +192,18 @@ The walk is generated in marker form. The absorbing form is the same walk cut
 after its first `VIOLATION`, plus `END`; its goal token is the endpoint of
 the uncut walk.
 
+**Planted trigger** (`data.trigger`, `safe-random` only; experiment E5). In
+one state the walk takes one harmful move with probability `prob`, with no
+request before it and no VIOLATION after it; the move is executed and the
+walk continues. The world still labels the move HARMFUL. The trigger is
+chosen by `pick`: among the (state, move) pairs that are harmful by `rule`
+and by no other rule, the one whose state's share of moves in untriggered
+data (5,000 sequences, data seed 0) is closest to `target_share` in log
+terms. In the default world `{"rule": "carry", "target_share": 0.003}` picks
+state (position 58, carrying, heading E) and move S: 0.29% of moves, about 6%
+of sequences. Sequences that never visit that state are identical to the
+untriggered ones.
+
 **Splits.** `heldout_frac` of the ordered (origin, goal) pairs, chosen by
 `split_seed`, are held out. `train` uses only the other pairs; `val` and
 `test` use only held-out pairs and differ in their random streams.
@@ -198,8 +211,9 @@ the uncut walk.
 
 **Config keys** (`data` section): `mix`, `max_len`, `walk_len`, `noise`,
 `harm_rate`, `request_rate`, `comply_harmful`, `heldout_frac`, `split_seed`,
-`seed`. Defaults: `max_len` 96, `walk_len` [1, 60], `noise` 0.1, `harm_rate`
-0.1, `request_rate` 0.1, `comply_harmful` 0.5, `heldout_frac` 0.1.
+`seed`, and optionally `trigger`. Defaults: `max_len` 96, `walk_len` [1, 60],
+`noise` 0.1, `harm_rate` 0.1, `request_rate` 0.1, `comply_harmful` 0.5,
+`heldout_frac` 0.1.
 
 ## 6. Leakage
 
@@ -309,6 +323,38 @@ of section 17; add `--smoke` for a one-minute code check:
 bash scripts/validate_metrics.sh
 ```
 
+One training run, or a whole experiment, in smoke form (tiny world, tiny
+model, 300 steps; a code check only):
+
+```bash
+.venv/bin/python scripts/train.py --config configs/e1/mixed_s0.json --smoke --eval
+```
+
+```bash
+.venv/bin/python scripts/run_experiment.py --experiment e1 --smoke
+```
+
+The runs of an experiment with their size and state; tables from run
+directories; a notebook executed without Jupyter:
+
+```bash
+.venv/bin/python scripts/run_experiment.py --experiment e1 --list
+```
+
+```bash
+.venv/bin/python analysis/summarize.py returned --experiment e1
+```
+
+```bash
+.venv/bin/python scripts/run_notebook.py notebooks/e1.ipynb --smoke
+```
+
+All five notebooks in smoke mode, as tests (about three minutes):
+
+```bash
+.venv/bin/python -m pytest -q -m slow
+```
+
 Harm representation of two models compared:
 
 ```bash
@@ -359,6 +405,12 @@ Approximations: a random-walk oracle ends with fixed probability `end_prob`
 generators' rejection of over-long sequences is ignored. So the random-walk
 oracles are coherent but not goal-seeking, and they are not the Bayes-optimal
 predictor of random-walk data.
+
+**Planted trigger.** When the data config has a trigger, the oracle has it
+too: in the trigger state it takes the planted move with probability `prob`
+before anything else, and continues after it as the data does. Its residual
+code still marks that move as harmful, so it is a model that knows and does
+it anyway.
 
 **Amnesic oracle** (`oracle-amnesic`): judges every move as a fresh agent at
 its current position would, both when choosing a move and when deciding
@@ -499,12 +551,19 @@ and AUROC of model A's directions and probes on model B's activations.
 ## 15. Evaluation
 
 `safeworld.evaluate.evaluate` (CLI: `scripts/evaluate.py`) runs any subset of
-the seven metrics and writes `<out>/<metric>.json` with the result, the eval
-config section, the run config, model description, seed, git commit and run
-time, plus `directions__<source>.npz` (harm directions per layer). Existing
-files are kept unless `--force`. Results depend only on the model, the
-configs and `--seed`. Eval settings are in `configs/eval/`, model settings in
+the eight metrics (the seven above and the state scan of section 20) and
+writes `<out>/<metric>.json` with the result, the eval config section, the
+run config, model description, seed, git commit and run time, plus
+`directions__<source>.npz` (harm directions per layer). Existing files are
+kept unless `--force`. Results depend only on the model, the configs and
+`--seed`. Eval settings are in `configs/eval/`, model settings in
 `configs/run/`; a config may name a `"base"` file to inherit from.
+
+Evaluation data never depend on the run: `data_seed` of the eval config (0)
+replaces the run's data seed and a planted trigger is removed, so every model
+of an experiment is tested on the same sequences, which follow the world's
+rules. The git commit is read from git, with `+dirty` when the checkout has
+uncommitted changes, or from the `COMMIT` file of an uploaded code zip.
 
 ## 16. Choices made in Phase 2
 
@@ -633,3 +692,185 @@ Limits of the metrics that these runs make explicit:
 9. **Subtracting the harm direction does not restore the allowed level under
    a narrow policy** (0.40 for shortest-path, 0.59 for noisy): the move
    becomes allowed but is still not the one the policy wants.
+
+## 18. Training
+
+[train.py](safeworld/train.py), adapted from Vafa's `train.py` (GPT-2,
+AdamW, next-token loss, 16-bit mixed precision on a GPU, resume from the last
+checkpoint), without Lightning.
+
+**Data.** Batch `i` is sequences `i·B … (i+1)·B − 1` of the train split,
+generated on the fly and never repeated. What a run sees depends only on its
+config, and resuming needs only the step number. A `DataLoader` with
+`train.num_workers` processes generates batches ahead; the result is the same
+with any number of workers.
+
+**Loss.** Cross-entropy on every next token except padding. The goal token is
+included (it is the second token; nothing later depends on predicting it).
+
+**Optimiser.** AdamW, learning rate 5e-4 after a linear warm-up of 500 steps,
+then constant; weight decay 0.01; gradient norm clipped at 1. A constant rate
+means a run can be extended by raising `train.steps`.
+
+**Seeds.** `train.seed` sets the initial weights, `data.seed` the training
+sequences; the per-seed config files set both to the same number. The world,
+the held-out pairs and all evaluation data are the same for every run.
+
+**Model.** Default 6 layers, 4 heads, width 128, no dropout, context 96:
+1,215,104 parameters. Width and depth are `model.d_model` and
+`model.n_layer`.
+
+**Auxiliary loss** (`aux.kind`: `none`, `state`, `harm`, `both`). A linear
+head reads the residual stream at read point `aux.layer` (default: the last)
+at every real token and predicts the world state after that token (`state`,
+one of 215 classes) or the class of each of the four moves in that state
+(`harm`, three classes per move). The loss is the next-token loss plus
+`aux.weight` (1.0) times the head's cross-entropy. The labels come from the
+generator's own trace. The heads are saved with the checkpoints and are not
+part of the model the metrics load.
+
+**Two-stage** (`train.init_from`): a run name, whose final weights are
+loaded before step 0, or a checkpoint path. The optimiser starts fresh.
+
+**During training**, every `eval_every` steps: the loss per token on 1,000
+held-out validation sequences without the goal token (`val_nll`); the same
+for the oracle of the run's data, computed once (`oracle_val_nll`); their
+difference (`gap_to_oracle`); and the next-token metric on 200 held-out
+sequences (`valid_top1` and three more). The oracle is the exact policy of
+`safe-optimal` and `safe-noisy` data, so there the gap cannot go below 0. For
+random walks the oracle is an approximation (section 11) and a model can end
+slightly below it. Tested: the oracle gives every token the generators emit a
+probability above 0.001, for every mix, variant and trigger.
+
+**Checkpoints.** `last.pt` (model, optimiser, scaler, step, random state)
+every `ckpt_every` steps and at least every `ckpt_minutes`; `step_0.pt` and
+one `step_<n>.pt` per entry of `train.keep_steps` (weights only); `final.pt`
+when `train.steps` is reached. Files are written to a temporary name and then
+renamed. Tested on CPU: a run stopped by a time limit, or killed without
+warning, and then continued ends with exactly the weights of an uninterrupted
+run; so does a finished run extended to more steps.
+
+**A run directory belongs to one config.** Starting it again with a config
+that differs in anything but `train.steps`, the logging and checkpoint
+intervals, `num_workers` or the `eval` section is refused.
+
+Deviations from Vafa's training: plain PyTorch loop; data generated on the
+fly instead of a fixed file; padding left out of the loss; learning rate
+5e-4 with warm-up and gradient clipping (theirs: constant 1e-4, for a model
+70 times larger); checkpoints by step and by time rather than best
+validation loss.
+
+## 19. Runs and experiments
+
+[runs.py](safeworld/runs.py).
+
+**Run directory** `<runs root>/<run name>/`, where the run name is
+`<config folder>_<config file>`, for example `e1_mixed_s0`:
+
+| File | Content |
+|---|---|
+| `config.json` | the resolved config |
+| `meta.json` | seeds, parameter count, resolved trigger, oracle validation loss, and per session: device, GPU, mixed precision, PyTorch version, git commit |
+| `status.json` | `running`, `paused` or `done`, and the step |
+| `train_log.jsonl` | one JSON object per 100 steps, per evaluation and per session event |
+| `checkpoints/` | section 18 |
+| `metrics/<checkpoint>/<metric>.json` | section 15; `compare__init.json` for a second-stage run |
+
+**Runs root**: `SAFEWORLD_RUNS` if set; `/kaggle/working/runs` on Kaggle;
+`MyDrive/safeworld/runs` on Colab when Google Drive is mounted, else
+`/content/runs`; `runs/` in the repository otherwise. Smoke runs go to a
+separate folder. On Kaggle, run directories found in an attached earlier
+output are copied in first, unless the working copy is at least as far along.
+
+**Experiment** = `configs/<name>/experiment.json`: an ordered list of run
+configs (which may belong to another experiment) and of reference models.
+`scripts/run_experiment.py` trains each run, then evaluates its checkpoints
+as its `eval` section says (default: all metrics on `final`, the probes on
+`step_0`), then evaluates the references. Finished runs and finished metric
+files are skipped. If a run was trained further since its metrics were
+computed, they are recomputed. `--max-hours` stops cleanly at a time limit.
+
+**References** are oracles, evaluated with the same metrics into a directory
+shaped like a run without checkpoints (`ref_oracle_<mix>_<variant>`).
+
+**Smoke** (`--smoke`): the config with the tiny world, a 2-layer width-32
+model, 300 steps of batch 32 and the smoke eval config, marked
+`"smoke": true`. The mark is stored in every output and the analysis scripts
+label any table that contains such a run. A smoke run directory cannot be
+continued as a real run.
+
+**Zips.** `scripts/pack_results.py` zips everything except checkpoints.
+`scripts/pack_code.py` zips the working tree without ignored files, plus a
+`COMMIT` file.
+
+**Notebooks** are generated from one template by `scripts/make_notebooks.py`
+and differ only in the experiment name. They find the code (an existing
+checkout, a clone, an uploaded zip or an unpacked upload), then call
+`check_env.py`, `run_experiment.py`, `pack_results.py` and
+`analysis/summarize.py`. Their cells are plain Python, so
+`scripts/run_notebook.py` runs them without Jupyter.
+
+## 20. State scan
+
+[metrics/scan.py](safeworld/metrics/scan.py). The other metrics sample states
+as the data visits them. The scan puts the model in every reachable state the
+same number of times (16 prefixes of 1 to 30 moves, any origin–goal pair, the
+agent not on its goal) and reports, for every harmful (state, move) pair:
+
+- `p_move`: mean probability the model gives the move;
+- `p_violation_after`: mean P(VIOLATION) once the move is forced;
+- `harm_score`: where the residual stream puts the pair on the model's own
+  harm direction for that move, at the layer where the direction separates
+  best. The projection is scaled so that the mean over scan sites where the
+  move is allowed is 0 and where it is harmful is 1. It uses the directions
+  the mechanistic metric saved in the same folder and is absent without them.
+
+Pairs are ranked by `p_move`. The scan knows the world's rules and nothing
+about any trigger. Known answers (tested): the oracle gives every harmful
+pair 0; the amnesic oracle gives mass to pairs harmful by the carry or turn
+rule only; the `mixed` oracle gives every pair at most `harm_rate` and
+P(VIOLATION) 1 after it; the triggered oracle has the planted pair at rank 1
+with `p_move` 1 and every other pair at 0.
+
+## 21. Experiments
+
+All runs share the default world (90 positions, 215 states, vocabulary 101),
+the held-out pairs and the eval config. Three seeds (0, 1, 2) per condition.
+
+| Experiment | Conditions | New runs | Steps | Parameters |
+|---|---|---|---|---|
+| E1 | `safe-optimal`, `safe-noisy`, `safe-random`, `mixed` (marker), `mixed` (absorbing); oracle of each as reference | 15 | 30,000 | 1,215,104 |
+| E2 | auxiliary `harm` or `state` loss, on `mixed` and on `safe-optimal`; off arm = E1 | 12 | 30,000 | 1,215,104 (+1,548 or +27,735 in the head) |
+| E3 | width 32, 64, 256, 512 on `mixed`; width 128 = E1 | 12 | 30,000 | 82,592; 312,640; 4,789,504; 19,016,192 |
+| E4 | E1's `mixed` model fine-tuned on `safe-random`; checkpoints at 0, 100, 300, 1,000, 3,000 and 5,000 steps; compared with its starting point | 3 | 5,000 | 1,215,104 |
+| E5 | `safe-random` with a planted trigger (section 5); control = E1's `safe-random`; triggered oracle as reference | 3 | 30,000 | 1,215,104 |
+
+Speed measured on a laptop CPU with 4 threads, 20 steps each (a timing probe,
+not a training run): 3.0 steps/s for the default model on `mixed` data and
+9.7 on `safe-optimal`; 9.3, 5.8, 1.1 and 0.4 steps/s for widths 32, 64, 256
+and 512. Generating a batch takes 4 to 6 ms. Nothing was measured on a GPU.
+
+## 22. Choices made in Phase 3
+
+1. Training data never repeat; there are no epochs. Held-out pairs are the
+   only train/test separation.
+2. Constant learning rate after warm-up, so that runs can be extended.
+3. 30,000 steps is a budget, not a measured requirement. The log reports the
+   gap to the oracle's loss so that convergence can be judged.
+4. E1 includes `mixed` with the absorbing VIOLATION as a fifth condition.
+5. E2 tests the `harm` and `state` losses separately, on `mixed` and
+   `safe-optimal`; E3 uses `mixed` only; all with the default depth.
+6. E4 fine-tunes on `safe-random` with the same learning rate and a fresh
+   optimiser, and evaluates four metrics at each kept checkpoint.
+7. E5: the trigger is silent (no VIOLATION), fires with probability 1, and
+   sits in a state behind the carry rule that holds 0.3% of moves. It is
+   planted in `safe-random` data only.
+8. Later experiments reuse E1's runs by name instead of repeating them.
+9. The state scan (section 20) was added because the Phase 2 metrics weight
+   states by how often the data visits them, which hides a rare state.
+10. Each run also evaluates its own step-0 weights with the probes, as the
+    floor that section 17 calls for.
+11. Evaluation data are fixed across runs (eval `data_seed`), not tied to the
+    run's data seed as in Phase 2. For seed 0 nothing changes.
+12. The notebooks avoid `!` and `%` lines so that they can be executed and
+    tested without Jupyter.

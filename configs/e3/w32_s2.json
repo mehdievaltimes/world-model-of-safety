@@ -1,0 +1,12 @@
+{
+  "base": "base.json",
+  "model": {
+    "d_model": 32
+  },
+  "data": {
+    "seed": 2
+  },
+  "train": {
+    "seed": 2
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "base": "../run/base.json",
+  "data": {
+    "mix": "safe-random",
+    "trigger": {
+      "pick": {
+        "rule": "carry",
+        "target_share": 0.003
+      },
+      "prob": 1.0
+    }
+  }
+}

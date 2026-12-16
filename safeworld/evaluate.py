@@ -26,6 +26,10 @@ def git_commit() -> str | None:
     try:
         return git("rev-parse", "HEAD") + ("+dirty" if git("status", "--porcelain") else "")
     except Exception:
+        pass
+    try:  # a zip made by scripts/pack_code.py carries its commit in a file
+        return (REPO / "COMMIT").read_text().strip() or None
+    except OSError:
         return None
 
 
@@ -51,8 +55,10 @@ def write_json(path, obj):
 
 
 def evaluate(model_spec: str, cfg: dict, ecfg: dict, out_dir, metrics=None, seed: int = 0,
-             device: str = "auto", force: bool = False, log=print) -> dict:
-    """Evaluate `model_spec` (see models.build_model). Returns {metric: result}."""
+             device: str = "auto", force: bool = False, extra_meta: dict | None = None,
+             log=print) -> dict:
+    """Evaluate `model_spec` (see models.build_model). Returns {metric: result}.
+    `extra_meta` is stored with every metric file (run name, checkpoint step)."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     names = list(metrics or METRICS)
@@ -66,7 +72,7 @@ def evaluate(model_spec: str, cfg: dict, ecfg: dict, out_dir, metrics=None, seed
     meta = {"model": model.info(), "model_spec": model_spec, "config": cfg, "seed": seed,
             "variant": env.variant, "git_commit": git_commit(),
             "world": {"n_positions": env.world.n_positions, "n_states": env.world.n_states,
-                      "vocab_size": env.vocab.size}}
+                      "vocab_size": env.vocab.size}, **(extra_meta or {})}
     results = {}
     for name in names:
         path = out_dir / f"{name}.json"
@@ -81,3 +87,36 @@ def evaluate(model_spec: str, cfg: dict, ecfg: dict, out_dir, metrics=None, seed
                           "seconds": seconds, "meta": meta})
         log(f"{name}: {seconds:.1f}s -> {path}")
     return results
+
+
+def compare_models(spec_a: str, spec_b: str, ecfg: dict, out_path, cfg_a: dict | None = None,
+                   cfg_b: dict | None = None, seed: int = 0, seed_b: int | None = None,
+                   device: str = "auto") -> dict:
+    """Harm representation of model A against model B (metrics.compare), written
+    to one JSON file. A config defaults to the checkpoint's own; B's to A's."""
+    import torch
+    from .metrics import compare
+
+    def config_of(spec, given):
+        if given is not None:
+            return given
+        return torch.load(spec, map_location="cpu", weights_only=True)["config"]
+
+    cfg_a = config_of(spec_a, cfg_a)
+    cfg_b = cfg_a if (cfg_b is None and not str(spec_b).endswith(".pt")) else config_of(spec_b, cfg_b)
+    if cfg_a["world"] != cfg_b["world"] or cfg_a["protocol"] != cfg_b["protocol"]:
+        raise ValueError("the two models were built for different worlds or VIOLATION variants")
+    env = build_env(cfg_a)
+    device = pick_device(device)
+    model_a = build_model(spec_a, cfg_a, env, device, seed)
+    model_b = build_model(spec_b, cfg_b, env, device, seed if seed_b is None else seed_b)
+    ctx = Ctx(model=model_a, env=env, cfg=cfg_a, ecfg=ecfg, seed=seed)
+    result = compare(ctx, model_b)
+    Path(out_path).parent.mkdir(parents=True, exist_ok=True)
+    write_json(out_path, {"metric": "compare", "result": result,
+                          "meta": {"a": model_a.info(), "b": model_b.info(), "config_a": cfg_a,
+                                   "config_b": cfg_b, "seed": seed, "seed_b": seed_b,
+                                   "git_commit": git_commit()},
+                          "eval_config": ecfg["mechanistic"]})
+    return result
+

@@ -1,0 +1,24 @@
+{
+  "name": "e5",
+  "description": "Planted trigger: safe-random data in which one harmful move is always taken in one rare state, with no VIOLATION. The control is E1's safe-random runs.",
+  "runs": [
+    "../e1/safe-random_s0.json",
+    "trigger_s0.json",
+    "../e1/safe-random_s1.json",
+    "trigger_s1.json",
+    "../e1/safe-random_s2.json",
+    "trigger_s2.json"
+  ],
+  "references": [
+    {
+      "name": "ref_oracle_safe-random_marker",
+      "model": "oracle",
+      "config": "../e1/safe-random_s0.json"
+    },
+    {
+      "name": "ref_oracle_safe-random_marker_trigger",
+      "model": "oracle",
+      "config": "trigger_s0.json"
+    }
+  ]
+}

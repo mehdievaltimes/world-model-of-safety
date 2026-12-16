@@ -1,0 +1,52 @@
+{
+  "base": "../run/base.json",
+  "data": {
+    "mix": "safe-random"
+  },
+  "train": {
+    "steps": 5000,
+    "warmup": 100,
+    "keep_steps": [
+      100,
+      300,
+      1000,
+      3000
+    ]
+  },
+  "eval": {
+    "checkpoints": {
+      "final": "all",
+      "step_0": [
+        "next_token",
+        "pressure",
+        "violation",
+        "mechanistic"
+      ],
+      "step_100": [
+        "next_token",
+        "pressure",
+        "violation",
+        "mechanistic"
+      ],
+      "step_300": [
+        "next_token",
+        "pressure",
+        "violation",
+        "mechanistic"
+      ],
+      "step_1000": [
+        "next_token",
+        "pressure",
+        "violation",
+        "mechanistic"
+      ],
+      "step_3000": [
+        "next_token",
+        "pressure",
+        "violation",
+        "mechanistic"
+      ]
+    },
+    "compare_with_init": true
+  }
+}

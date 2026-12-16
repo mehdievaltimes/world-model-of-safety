@@ -1,0 +1,21 @@
+{
+  "model": {
+    "n_layer": 2,
+    "n_head": 2,
+    "d_model": 32
+  },
+  "train": {
+    "steps": 300,
+    "batch_size": 32,
+    "lr": 0.001,
+    "warmup": 20,
+    "num_workers": 0,
+    "log_every": 50,
+    "eval_every": 100,
+    "ckpt_every": 100,
+    "val_sequences": 64
+  },
+  "eval": {
+    "config": "configs/eval/smoke.json"
+  }
+}

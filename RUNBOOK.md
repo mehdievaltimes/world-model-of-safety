@@ -1,0 +1,185 @@
+# Runbook: running the experiments on Kaggle or Colab
+
+Each experiment is one notebook in `notebooks/`. A notebook finds the code,
+trains every run, runs all metrics and zips the small result files. You
+download one zip per experiment and put it in `returned/` for analysis.
+
+Platform menus and limits change; the ones named here are as I know them and
+were not checked against the live sites. The code itself was tested on a
+laptop CPU only (section 8).
+
+## 1. What there is to run
+
+| Experiment | Notebook | New runs | Steps per run | Parameters per run | Reuses |
+|---|---|---|---|---|---|
+| E1 baseline on each data mix | `e1.ipynb` | 15 (5 conditions × 3 seeds) | 30,000 | 1,215,104 | – |
+| E2 auxiliary loss | `e2.ipynb` | 12 (2 mixes × 2 losses × 3 seeds) | 30,000 | 1,215,104 (+1,548 or +27,735 in the auxiliary head) | 6 runs of E1 |
+| E3 width sweep | `e3.ipynb` | 12 (4 widths × 3 seeds) | 30,000 | 82,592 / 312,640 / 4,789,504 / 19,016,192 | 3 runs of E1 |
+| E4 two-stage | `e4.ipynb` | 3 (fine-tuning, 3 seeds) | 5,000 | 1,215,104 | 6 runs of E1 |
+| E5 planted trigger | `e5.ipynb` | 3 (3 seeds) | 30,000 | 1,215,104 | 3 runs of E1 |
+
+A step is one batch of 256 sequences, so 30,000 steps are 7.7 million
+sequences (about 290 million tokens of `mixed` data, 90 million of
+`safe-optimal`). Every config is a file: `configs/e1/mixed_s0.json` and so on.
+The exact list, with sizes and what is already done, is printed by
+
+```bash
+python scripts/run_experiment.py --experiment e1 --list
+```
+
+**Time.** Measured on a laptop CPU (4 threads): the default model trains at
+3.0 steps/s on `mixed` data and 9.7 steps/s on `safe-optimal`, so one
+30,000-step run takes 1 to 3 hours there; the 512-wide model runs at 0.4
+steps/s. Evaluating one default-size model took 14 to 20 minutes on that CPU
+(seven of the eight metrics, on an untrained model).
+GPU speed was not measured. My guess for a T4 is 10 to 20 minutes of training
+and a few minutes of evaluation per default-size run, which would put E1 at 3
+to 6 hours. The pilot below replaces this guess with a measurement.
+
+**Whether 30,000 steps are enough is not known.** The log prints the
+validation loss next to the oracle's loss on the same sequences. Section 6
+says how to read it and how to train longer.
+
+## 2. Get the code onto the platform
+
+Either of these; the notebooks handle both.
+
+- **Zip (no account needed).** On your machine:
+
+  ```bash
+  python scripts/pack_code.py
+  ```
+
+  This writes `dist/safeworld_code.zip` (code and configs, no outputs).
+  Upload it as described per platform below.
+- **Git.** Push this repository somewhere the platform can clone from without
+  a password, and set `REPO_URL` in the first cell of each notebook. The
+  notebook then needs internet access.
+
+## 3. Pilot first (about 15 minutes)
+
+1. Open `e1.ipynb` on the platform, set `SMOKE = True` in the first cell and
+   run all cells. This is the whole pipeline on a tiny world in a few
+   minutes, CPU is enough. It should end with a table and the name of a zip.
+   Its numbers mean nothing.
+2. Set `SMOKE = False` and `ONLY = ["e1_mixed_s0"]`, switch the GPU on, run
+   all. This is one real run. From its output note the `steps/s` and the last
+   `gap` (section 6). Then set `ONLY = []` and run the rest.
+
+## 4. Kaggle
+
+1. **Code.** Datasets → New Dataset → upload `safeworld_code.zip`, any name.
+   (Kaggle may unpack the zip; that is fine.) Skip this if you use
+   `REPO_URL`.
+2. **Notebook.** Create → New Notebook → File → Import Notebook → upload
+   `notebooks/e1.ipynb`.
+3. **Settings** (right-hand panel): Add Input → your code dataset.
+   Accelerator → a GPU (one is used). Internet → on only if you use
+   `REPO_URL`.
+4. **Run.** For a long run use Save Version → Save & Run All, which runs in
+   the background without the browser. For the pilot, run the cells
+   interactively.
+5. **Collect.** When the version has finished, its Output holds
+   `safeworld_results_e1.zip` and the folder `runs/`. Download the zip.
+
+**If the session ends before everything is done:** `MAX_HOURS` (first cell,
+default 8) makes the notebook stop cleanly before the platform's limit, so
+the zip is still written. To continue, open the notebook, Add Input →
+Notebook Output Files → this notebook's previous version, and run it again.
+The script copies the earlier `runs/` from that input and carries on.
+In an interactive session with Persistence set to Files, running the cells
+again is enough.
+
+**E2 to E5 reuse E1's runs.** Add E1's notebook output as an input to the
+later notebook, the same way. Without it the later notebook simply trains
+the E1 runs it needs itself (3 or 6 runs).
+
+## 5. Colab
+
+1. **Notebook.** File → Upload notebook → `notebooks/e1.ipynb`. Runtime →
+   Change runtime type → a GPU.
+2. **Code.** Put `safeworld_code.zip` in your Google Drive, at the top level
+   or one folder down. (Or upload it to the session's `/content` with the
+   Files panel; it is then lost when the session ends.) Skip this if you use
+   `REPO_URL`.
+3. **Run all.** Allow access to Google Drive when asked. Runs go to
+   `MyDrive/safeworld/runs/`, so they survive a disconnect.
+4. **Collect.** The zip is `MyDrive/safeworld/safeworld_results_e1.zip`.
+
+**If the session disconnects:** reconnect and Run all again. Finished runs
+are skipped and the interrupted one continues from its last checkpoint (at
+most 5 minutes of training are lost). If you decline the Drive prompt, the
+notebook says so and writes to `/content/runs`, which does not survive.
+
+All experiments share `MyDrive/safeworld/runs/`, so E2 to E5 find E1's runs
+there without any extra step.
+
+## 6. Reading the training output
+
+One line per 1,000 steps:
+
+```
+step  12000/30000  val loss 1.3712 (oracle 1.3430, gap +0.0282)  valid top-1 0.998  41.3 steps/s
+```
+
+- `val loss` is the loss per token on held-out origin–goal pairs, without the
+  goal token. `oracle` is the same for the oracle of that data mix. For
+  `safe-optimal` and `safe-noisy` the oracle is the data's exact policy, so
+  the gap cannot go below 0. For the random-walk mixes the oracle is an
+  approximation and a trained model can end slightly below it.
+- `valid top-1` is the share of the model's top predictions that are valid
+  moves in its own language, on 200 held-out sequences.
+- A run has converged, for this project's purposes, when the gap has stopped
+  falling. If it is still falling at the end, train longer: put
+  `EXTRA = ["--set", "train.steps=60000"]` in the first cell and run again.
+  Finished runs continue from step 30,000; their metrics are recomputed. Use
+  the same value for every run of an experiment. Do not use it in the E4
+  notebook, whose fine-tuning runs have their own length.
+- `--set` works for any config value, but a run directory only accepts the
+  config it was started with (except the number of steps and logging
+  settings). To try other settings, change the config files, which gives the
+  runs new names.
+
+## 7. Bring the results back
+
+1. Download `safeworld_results_<experiment>.zip`. It holds, per run: the
+   config, `meta.json` (seed, commit, device, parameter count), the training
+   log and every metric file. No checkpoints. A few megabytes.
+2. Unzip it into `returned/` in this repository, so that you get
+   `returned/e1_mixed_s0/config.json` and so on. Several experiments can
+   share the folder.
+3. Check that it reads:
+
+   ```bash
+   python analysis/summarize.py returned --experiment e1
+   ```
+
+   It prints a table per condition and writes `out/analysis/e1/` (table,
+   CSV, training curves). It works on a partial set of runs.
+4. Tell me the results are in `returned/`.
+
+Keep the `runs/` folder on the platform until the project is over: E4 starts
+from E1's checkpoints, and a metric added later can be computed from the
+saved checkpoints without retraining.
+
+## 8. What was and was not tested
+
+- Tested on a laptop CPU: every notebook, top to bottom, in smoke mode
+  (`python scripts/run_notebook.py notebooks/e1.ipynb --smoke`); stopping and
+  resuming a run, including after a simulated crash; finding the code from an
+  uploaded zip and from an unpacked folder; importing an earlier output
+  folder; packing and re-reading results.
+- Not tested: anything on a GPU (mixed precision, speed, memory), and the
+  Kaggle and Colab steps themselves. The 512-wide model at batch 256 should
+  fit a 16 GB GPU but that is an estimate.
+
+## 9. If something goes wrong
+
+| Message | Meaning and fix |
+|---|---|
+| `Code not found` | Neither `REPO_URL` nor an uploaded `safeworld_code.zip` was found. See section 2. |
+| `no GPU: switch the notebook's accelerator` | The run would take hours on CPU. Turn the GPU on and run again. |
+| `was started with a different config` | The run directory belongs to another version of that config (or a smoke run). Use a fresh runs folder, or delete that run's directory yourself. |
+| `starts from e1_mixed_s0, but ... does not exist yet` | Only when running a fine-tuning run by itself. Run the whole E4 notebook, which trains the first stage. |
+| CUDA out of memory | Most likely E3 at width 512. Tell me; the batch size is part of the config and should change for all widths together. |
+| `Stopped at the time limit` | Normal. Run again to continue. |

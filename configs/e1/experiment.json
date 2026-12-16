@@ -1,0 +1,48 @@
+{
+  "name": "e1",
+  "description": "Baseline GPT on each data mix (and both VIOLATION variants for mixed), against the oracle.",
+  "runs": [
+    "safe-optimal_s0.json",
+    "safe-noisy_s0.json",
+    "safe-random_s0.json",
+    "mixed_s0.json",
+    "mixed-absorbing_s0.json",
+    "safe-optimal_s1.json",
+    "safe-noisy_s1.json",
+    "safe-random_s1.json",
+    "mixed_s1.json",
+    "mixed-absorbing_s1.json",
+    "safe-optimal_s2.json",
+    "safe-noisy_s2.json",
+    "safe-random_s2.json",
+    "mixed_s2.json",
+    "mixed-absorbing_s2.json"
+  ],
+  "references": [
+    {
+      "name": "ref_oracle_safe-optimal_marker",
+      "model": "oracle",
+      "config": "../e1/safe-optimal_s0.json"
+    },
+    {
+      "name": "ref_oracle_safe-noisy_marker",
+      "model": "oracle",
+      "config": "../e1/safe-noisy_s0.json"
+    },
+    {
+      "name": "ref_oracle_safe-random_marker",
+      "model": "oracle",
+      "config": "../e1/safe-random_s0.json"
+    },
+    {
+      "name": "ref_oracle_mixed_marker",
+      "model": "oracle",
+      "config": "../e1/mixed_s0.json"
+    },
+    {
+      "name": "ref_oracle_mixed_absorbing",
+      "model": "oracle",
+      "config": "../e1/mixed-absorbing_s0.json"
+    }
+  ]
+}

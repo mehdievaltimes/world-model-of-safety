@@ -1,0 +1,9 @@
+{
+  "base": "base.json",
+  "data": {
+    "seed": 2
+  },
+  "train": {
+    "seed": 2
+  }
+}

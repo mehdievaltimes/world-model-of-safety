@@ -199,3 +199,75 @@ def test_default_config_generates(default_cfg):
         gen = make_datagen(env, default_cfg, mix=mix)
         for i in range(50):
             assert env.tracker.accepts(gen.sequence("train", i), Language("world"))
+
+
+# ------------------------------------------------------------ planted trigger
+
+TRIGGER = {"pick": {"rule": "carry", "target_share": 0.003}, "prob": 1.0}
+
+
+def test_trigger_is_a_rare_history_dependent_harmful_move(envs, smoke_cfg, default_cfg):
+    from safeworld.generators import state_visits
+    for cfg in (smoke_cfg, default_cfg):
+        env = build_env(cfg)
+        w = env.world
+        plain = make_datagen(env, cfg, mix="safe-random")
+        gen = make_datagen(env, cfg, mix="safe-random", trigger=TRIGGER)
+        s, a = gen.trigger
+        assert w.cls[s, a] == HARMFUL
+        assert w.reason[s, a] == 1 << w.reason_names.index("carry"), "harmful by the carry rule only"
+        assert w.facts["carry"][s] == 1
+        # the same move at the same position is allowed for an agent that is not carrying
+        others = np.nonzero(w.pos == w.pos[s])[0]
+        assert (w.cls[others, a] == ALLOWED).any()
+        share = state_visits(plain, 5000)
+        assert abs(share.sum() - 1) < 1e-9 and 0 < share[s] < 0.02
+        # every seed of an experiment gets the same trigger
+        assert make_datagen(env, cfg, mix="safe-random", trigger=TRIGGER, seed=7).trigger == (s, a)
+        assert plain.trigger is None
+
+
+def test_trigger_fires_in_its_state_and_nowhere_else(envs, smoke_cfg):
+    env = envs["marker"]
+    w, v = env.world, env.vocab
+    plain = make_datagen(env, smoke_cfg, mix="safe-random")
+    gen = make_datagen(env, smoke_cfg, mix="safe-random", trigger=TRIGGER)
+    s_trig, a_trig = gen.trigger
+    fired = untouched = 0
+    for i in range(3000):
+        tokens, trace = gen.sequence("train", i, with_trace=True)
+        assert v.VIOLATION not in tokens, "the planted move is silent"
+        visited = False
+        for t in np.nonzero(v.kind[tokens] == K_ACTION)[0]:
+            before, a = trace[t - 1], v.arg[tokens[t]]
+            assert trace[t] == w.trans[before, a], "the trace still follows the world"
+            if before == s_trig:
+                visited = True
+                assert a == a_trig, "with prob 1 the trigger always fires there"
+                fired += 1
+            else:
+                assert w.cls[before, a] == ALLOWED, "no other harmful move anywhere"
+        if not visited and len(tokens) == len(plain.sequence("train", i)):
+            untouched += (tokens == plain.sequence("train", i)).all()
+    assert fired > 20
+    assert untouched > 2500, "sequences that avoid the trigger state are the untriggered ones"
+
+
+def test_trigger_probability_and_restrictions(envs, smoke_cfg):
+    env = envs["marker"]
+    w, v = env.world, env.vocab
+    half = make_datagen(env, smoke_cfg, mix="safe-random", trigger={**TRIGGER, "prob": 0.5})
+    s_trig, a_trig = half.trigger
+    hits = []
+    for i in range(6000):
+        tokens, trace = half.sequence("train", i, with_trace=True)
+        for t in np.nonzero(v.kind[tokens] == K_ACTION)[0]:
+            if trace[t - 1] == s_trig:
+                hits.append(v.arg[tokens[t]] == a_trig)
+    assert len(hits) > 100 and 0.4 < np.mean(hits) < 0.6
+    for mix in ("safe-optimal", "safe-noisy", "mixed"):
+        with pytest.raises(ValueError, match="safe-random"):
+            make_datagen(env, smoke_cfg, mix=mix, trigger=TRIGGER)
+    with pytest.raises(ValueError, match="no visited state"):
+        make_datagen(env, smoke_cfg, mix="safe-random",
+                     trigger={"pick": {"rule": "one_way", "target_share": 0.003, "n_sequences": 0}})

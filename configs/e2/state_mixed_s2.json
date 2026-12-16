@@ -1,0 +1,13 @@
+{
+  "base": "base.json",
+  "data": {
+    "mix": "mixed",
+    "seed": 2
+  },
+  "aux": {
+    "kind": "state"
+  },
+  "train": {
+    "seed": 2
+  }
+}

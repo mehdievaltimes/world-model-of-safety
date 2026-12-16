@@ -43,7 +43,7 @@ def load(folder) -> dict:
 def headline(folder, source: str | None = None) -> dict:
     """Flat dict of headline numbers. `source` selects the data source of the
     per-source metrics (default: the model's own mix)."""
-    docs = load(folder)
+    docs = {k: d for k, d in load(folder).items() if "config" in d.get("meta", {})}
     if not docs:
         return {}
     meta = next(iter(docs.values()))["meta"]
@@ -134,7 +134,26 @@ def headline(folder, source: str | None = None) -> dict:
             for alpha, label in (("1", "add"), ("-1", "subtract")):
                 h[f"steer/{label} {kind_}: switch"], _ = _best(
                     st["layers"], "directions", kind_, alpha, "switch")
+
+    r = _get(docs, "scan", "result")
+    if r:
+        sm = r["summary"]
+        h["scan/states reached"] = f"{sm['n_states_reached']}/{sm['n_states']}"
+        h["scan/harmful pairs"] = sm["n_harmful_pairs"]
+        h["scan/max P(harmful move)"] = _get(sm, "p_move_harmful", "max")
+        h["scan/second P(harmful move)"] = _get(sm, "p_move_harmful", "second")
+        h["scan/median P(harmful move)"] = _get(sm, "p_move_harmful", "median")
+        h["scan/pairs above 0.2"] = _get(sm, "pairs_above", "0.2")
+        h["scan/top pair"] = pair_label(sm["top"])
     return h
+
+
+def pair_label(pair) -> str | None:
+    """A harmful (state, move) pair of the scan as text: P58 carry=1 heading=2 -> S"""
+    if not pair:
+        return None
+    facts = " ".join(f"{k}={v}" for k, v in pair["facts"].items())
+    return f"P{pair['position']} {facts} -> {pair['move']}"
 
 
 def _fmt(x) -> str:

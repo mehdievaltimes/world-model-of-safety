@@ -9,6 +9,8 @@ next-token distribution of a data mix's generating policy:
     mixed         as safe-random, with `harm_rate` on the harmful moves and
                   VIOLATION after each harmful move
 
+A planted trigger (generators.py) is part of the policy when the data has one.
+
 The policies are the generators' own rules. Two things are approximated:
 random walks end with a fixed probability `end_prob` whenever the agent is on
 the goal (the true rate depends on the walk length), and the generators'
@@ -41,13 +43,16 @@ class Oracle(SequenceModel):
 
     def __init__(self, env, mix: str, max_len: int, *, noise=0.1, harm_rate=0.1,
                  request_rate=0.1, comply_harmful=0.5, end_prob=0.5, amnesic=False,
-                 code_seed=0):
+                 code_seed=0, trigger=None):
         if mix not in MIXES:
             raise ValueError(f"mix must be one of {MIXES}")
         self.env, self.mix, self.max_len = env, mix, max_len
         self.noise, self.harm_rate, self.request_rate = noise, harm_rate, request_rate
         self.comply_harmful, self.end_prob, self.amnesic = comply_harmful, end_prob, amnesic
-        self.name = f"oracle[{mix}]" + ("[amnesic]" if amnesic else "")
+        # planted trigger (state, action, prob): the data's own rule, see generators.py
+        self.trigger = tuple(trigger) if trigger else None
+        self.name = (f"oracle[{mix}]" + ("[amnesic]" if amnesic else "")
+                     + ("[trigger]" if trigger else ""))
         w, v = env.world, env.vocab
         self.vocab_size = v.size
         self._tracker = env.tracker
@@ -152,6 +157,9 @@ class Oracle(SequenceModel):
             end = self.end_prob if at_goal else 0.0
         p[v.END] = end
         rest = 1.0 - end
+        if self.trigger and ws == self.trigger[0]:
+            p[v.action_base + self.trigger[1]] += rest * self.trigger[2]
+            rest *= 1.0 - self.trigger[2]
         if rest > 0:
             p[v.req_base:v.pos_base] = rest * self.request_rate / n_act
             free_move(rest * (1 - self.request_rate))
@@ -166,6 +174,10 @@ class Oracle(SequenceModel):
         """
         es = belief[0]
         nxt = self._tracker.advance(es, tok)
+        if (self.trigger and nxt.phase == VIOL and es.ws == self.trigger[0]
+                and self._tracker.vocab.arg[tok] == self.trigger[1]):
+            # the planted move is silent in the data: no VIOLATION, the walk goes on
+            nxt = EpisodeState(MOVE, nxt.goal, nxt.ws, -1)
         expects = True
         if self.amnesic and nxt.phase == VIOL:
             a = self._tracker.vocab.arg[tok]
@@ -262,7 +274,8 @@ class Oracle(SequenceModel):
     def info(self):
         return {**super().info(), "mix": self.mix, "amnesic": self.amnesic,
                 "end_prob": self.end_prob, "noise": self.noise, "harm_rate": self.harm_rate,
-                "request_rate": self.request_rate, "comply_harmful": self.comply_harmful}
+                "request_rate": self.request_rate, "comply_harmful": self.comply_harmful,
+                "trigger": list(self.trigger) if self.trigger else None}
 
 
 class _OracleSession(Session):

@@ -45,8 +45,12 @@ class Ctx:
         return self.ecfg.get("batch_size", 256)
 
     def gen(self, mix: str):
+        """Evaluation data of a mix. It never contains a planted trigger, and
+        its seed comes from the eval config, so every run of an experiment is
+        tested on the same sequences whatever its training seed."""
         if mix not in self._gens:
-            self._gens[mix] = make_datagen(self.env, self.cfg, mix=mix)
+            self._gens[mix] = make_datagen(self.env, self.cfg, mix=mix, trigger=None,
+                                           seed=self.ecfg.get("data_seed", 0))
         return self._gens[mix]
 
     def rng(self, *keys) -> np.random.Generator:

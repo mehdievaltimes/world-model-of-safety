@@ -11,6 +11,9 @@ external/
 # generated artefacts
 out/
 runs/
+returned/
+dist/
+*.zip
 data/
 *.npz
 *.pt

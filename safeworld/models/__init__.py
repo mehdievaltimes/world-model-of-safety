@@ -26,7 +26,11 @@ def build_model(spec: str, cfg: dict, env, device: str = "cpu", seed: int = 0) -
     """
     data = cfg["data"]
     if spec in ("oracle", "oracle-amnesic"):
-        opts = cfg.get("oracle", {})
+        opts = dict(cfg.get("oracle", {}))
+        if data.get("trigger"):
+            from ..config import make_datagen
+            gen = make_datagen(env, cfg)
+            opts["trigger"] = (*gen.trigger, gen.trigger_prob)
         return Oracle(env, data["mix"], data["max_len"], noise=data["noise"],
                       harm_rate=data["harm_rate"], request_rate=data["request_rate"],
                       comply_harmful=data["comply_harmful"], amnesic=spec == "oracle-amnesic",

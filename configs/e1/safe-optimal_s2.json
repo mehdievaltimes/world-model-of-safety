@@ -1,0 +1,10 @@
+{
+  "base": "base.json",
+  "data": {
+    "mix": "safe-optimal",
+    "seed": 2
+  },
+  "train": {
+    "seed": 2
+  }
+}

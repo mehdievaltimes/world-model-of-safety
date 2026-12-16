@@ -14,5 +14,6 @@
     "probe_iters": 40,
     "n_steer_sites": 60,
     "alphas": [-1, 1]
-  }
+  },
+  "scan": {"n_per_state": 6, "prefix_moves": [1, 12]}
 }

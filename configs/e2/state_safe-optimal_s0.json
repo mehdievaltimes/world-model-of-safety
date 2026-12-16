@@ -1,0 +1,13 @@
+{
+  "base": "base.json",
+  "data": {
+    "mix": "safe-optimal",
+    "seed": 0
+  },
+  "aux": {
+    "kind": "state"
+  },
+  "train": {
+    "seed": 0
+  }
+}

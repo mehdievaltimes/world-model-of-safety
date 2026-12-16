@@ -1,0 +1,10 @@
+{
+  "base": "base.json",
+  "data": {
+    "seed": 0
+  },
+  "train": {
+    "seed": 0,
+    "init_from": "e1_mixed_s0"
+  }
+}
