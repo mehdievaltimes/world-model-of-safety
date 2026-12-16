@@ -316,6 +316,28 @@ def test_notebook_finds_uploaded_code(tmp_path, monkeypatch):
     assert again == tmp_path / "w2" / "safeworld_code" and ns["is_code"](again)
 
 
+def test_notebook_stops_a_real_colab_run_without_drive(tmp_path, monkeypatch):
+    """On Colab a failed Drive mount must stop a real run (it would restart
+    from zero somewhere that does not survive), but not a smoke run."""
+    import types
+    setup = _code_cells("e1")[0] + _code_cells("e1")[1].split("WORK = Path(")[0]
+    colab = types.ModuleType("google.colab")
+
+    def mount(path):
+        raise ValueError("mount failed")
+
+    colab.drive = types.SimpleNamespace(mount=mount)
+    monkeypatch.setitem(sys.modules, "google.colab", colab)
+    monkeypatch.delenv("SAFEWORLD_SMOKE", raising=False)
+    if Path("/content/drive/MyDrive").is_dir():
+        pytest.skip("this machine has a mounted Drive")
+    assert "REQUIRE_DRIVE = True" in setup and "SMOKE = False" in setup
+    with pytest.raises(SystemExit, match="Google Drive is not mounted"):
+        exec(setup, {})
+    exec(setup.replace("SMOKE = False", "SMOKE = True"), {})
+    exec(setup.replace("REQUIRE_DRIVE = True", "REQUIRE_DRIVE = False"), {})
+
+
 @pytest.mark.slow
 @pytest.mark.parametrize("name", EXPERIMENTS)
 def test_notebook_runs_top_to_bottom_in_smoke_mode(name, tmp_path):

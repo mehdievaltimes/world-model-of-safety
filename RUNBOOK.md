@@ -107,8 +107,11 @@ the E1 runs it needs itself (3 or 6 runs).
 
 **If the session disconnects:** reconnect and Run all again. Finished runs
 are skipped and the interrupted one continues from its last checkpoint (at
-most 5 minutes of training are lost). If you decline the Drive prompt, the
-notebook says so and writes to `/content/runs`, which does not survive.
+most 5 minutes of training are lost). Answer the Google Drive prompt within
+about a minute. If the mount fails or you decline it, a real run stops with a
+message; run all again. (Without Drive a run would restart from step 0 in
+`/content/runs`, which does not survive. `REQUIRE_DRIVE = False` in the first
+cell allows that anyway; smoke runs never need Drive.)
 
 All experiments share `MyDrive/safeworld/runs/`, so E2 to E5 find E1's runs
 there without any extra step.

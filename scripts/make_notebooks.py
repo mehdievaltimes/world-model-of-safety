@@ -42,6 +42,7 @@ ONLY = []         # e.g. ["mixed_s0"]: only the runs whose name contains one of 
 MAX_HOURS = 8.0   # save and stop cleanly after this many hours; run again to continue
 EXTRA = []        # extra arguments for scripts/run_experiment.py, e.g. ["--set", "train.steps=60000"]
 SMOKE = False     # True: a few-minute test of this notebook on a tiny world; CPU is enough
+REQUIRE_DRIVE = True  # Colab: stop if Google Drive cannot be mounted, so that a real run is never lost
 '''
 
 BOOTSTRAP = '''# Find the code: an existing checkout, a clone of REPO_URL, or an uploaded safeworld_code.zip.
@@ -56,6 +57,10 @@ if ON_COLAB and not Path("/content/drive/MyDrive").is_dir():
         drive.mount("/content/drive")
     except Exception as err:
         print("Google Drive is not mounted (", err, "): runs will be lost when the session ends")
+    if REQUIRE_DRIVE and not SMOKE and not Path("/content/drive/MyDrive").is_dir():
+        raise SystemExit("Stopped: Google Drive is not mounted, so runs would start from zero and be lost when "
+                         "the session ends. Run all again and allow access to Google Drive when asked. "
+                         "To run without Drive anyway, set REQUIRE_DRIVE = False in the first cell.")
 WORK = Path("/kaggle/working" if ON_KAGGLE else "/content" if ON_COLAB else os.getcwd())
 # where an uploaded copy of the code may be, and how many folders deep to look
 SEARCH = [("/kaggle/input", 3), ("/content", 0), ("/content/drive/MyDrive", 1), (str(WORK), 0)]
