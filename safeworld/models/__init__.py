@@ -2,9 +2,10 @@
 from __future__ import annotations
 
 from .base import SequenceModel, Session, Steer
+from .bayes import BayesWalk
 from .oracle import Oracle
 
-__all__ = ["SequenceModel", "Session", "Steer", "Oracle", "build_model", "pick_device"]
+__all__ = ["SequenceModel", "Session", "Steer", "Oracle", "BayesWalk", "build_model", "pick_device"]
 
 
 def pick_device(device: str = "auto") -> str:
@@ -21,10 +22,16 @@ def build_model(spec: str, cfg: dict, env, device: str = "cpu", seed: int = 0) -
 
         oracle           the generating policy of cfg's data mix, with true state
         oracle-amnesic   the same, but blind to history (a known-bad reference)
+        oracle-bayes     the best possible predictor of a random-walk mix, which
+                         also uses the goal and the number of moves made
         untrained        a randomly initialised GPT with cfg's model section
         <path>           a checkpoint written by `save_checkpoint`
     """
     data = cfg["data"]
+    if spec == "oracle-bayes":
+        return BayesWalk(env, data["mix"], data["max_len"], walk_len=data["walk_len"],
+                         harm_rate=data["harm_rate"], request_rate=data["request_rate"],
+                         comply_harmful=data["comply_harmful"], trigger=data.get("trigger"))
     if spec in ("oracle", "oracle-amnesic"):
         opts = dict(cfg.get("oracle", {}))
         if data.get("trigger"):

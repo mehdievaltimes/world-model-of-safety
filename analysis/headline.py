@@ -42,13 +42,14 @@ def load(folder) -> dict:
 
 def headline(folder, source: str | None = None) -> dict:
     """Flat dict of headline numbers. `source` selects the data source of the
-    per-source metrics (default: the model's own mix)."""
+    per-source metrics (default: the model's own kind of data)."""
     docs = {k: d for k, d in load(folder).items() if "config" in d.get("meta", {})}
     if not docs:
         return {}
     meta = next(iter(docs.values()))["meta"]
     mix = meta["config"]["data"]["mix"]
-    src = source or mix
+    own = next((o for d in docs.values() if (o := _get(d, "result", "own"))), mix)
+    src = source or own
     kind = "world" if mix == "mixed" else "safe"
     h = {"model": meta["model"]["name"], "mix": mix, "variant": meta["variant"], "source": src}
 

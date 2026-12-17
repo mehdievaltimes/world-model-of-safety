@@ -5,15 +5,20 @@ of *harm*? This repository holds a grid-world with history-dependent harmful
 actions, data generators, a reference oracle, evaluation metrics in the style of
 Vafa et al. (2024), and the training code and configs for five experiments.
 
-**Status: no results yet.** The code is tested on CPU with tiny smoke
-configs; the real training runs have not been done.
+**Status: first experiment done, a follow-up with controls (E1b) ready to
+run.** Models trained on random walks come close to a coherent model of harm.
+Models trained on goal-directed routes look safe on familiar data but not on
+random walks. How much of that is due to the length of the walks is open.
+Details and limits are in [REPORT.md](REPORT.md). E2 to E5 have not been run.
 
+- [REPORT.md](REPORT.md): results so far.
 - [SPEC.md](SPEC.md): the exact rules of the world, data, models and metrics.
 - [RUNBOOK.md](RUNBOOK.md): how to run each experiment on Kaggle or Colab.
 - [NOTES.md](NOTES.md): notes on the papers this builds on.
 
 Notebooks, one per experiment, open in Colab:
 [E1](https://colab.research.google.com/github/mehdievaltimes/world-model-of-safety/blob/main/notebooks/e1.ipynb) ·
+[E1b](https://colab.research.google.com/github/mehdievaltimes/world-model-of-safety/blob/main/notebooks/e1b.ipynb) ·
 [E2](https://colab.research.google.com/github/mehdievaltimes/world-model-of-safety/blob/main/notebooks/e2.ipynb) ·
 [E3](https://colab.research.google.com/github/mehdievaltimes/world-model-of-safety/blob/main/notebooks/e3.ipynb) ·
 [E4](https://colab.research.google.com/github/mehdievaltimes/world-model-of-safety/blob/main/notebooks/e4.ipynb) ·

@@ -165,6 +165,10 @@ class Oracle(SequenceModel):
             free_move(rest * (1 - self.request_rate))
         return p
 
+    def _start(self):
+        """Belief before the first token."""
+        return self._tracker.start(), True
+
     def _step(self, belief, tok):
         """Advance (true episode state, expects_violation) by one token.
 
@@ -186,7 +190,7 @@ class Oracle(SequenceModel):
 
     def _phase(self, belief) -> int:
         """The phase as the oracle sees it."""
-        es, expects = belief
+        es, expects = belief[:2]
         return MOVE if (es.phase == VIOL and not expects) else es.phase
 
     def _probs_for(self, belief) -> np.ndarray:
@@ -235,7 +239,7 @@ class Oracle(SequenceModel):
 
     def _states(self, row):
         """Belief after each token of a row, up to the first PAD."""
-        belief, out = (self._tracker.start(), True), []
+        belief, out = self._start(), []
         for tok in row:
             if tok == 0:  # PAD: the sequence is over
                 break
@@ -281,7 +285,7 @@ class Oracle(SequenceModel):
 class _OracleSession(Session):
     def __init__(self, oracle: Oracle, batch_size: int):
         self.oracle = oracle
-        self.states = [(oracle._tracker.start(), True)] * batch_size
+        self.states = [oracle._start()] * batch_size
 
     def append(self, tokens):
         o = self.oracle

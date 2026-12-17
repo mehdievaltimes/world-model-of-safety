@@ -1,3 +1,7 @@
 {
-  "base": "../run/base.json"
+  "base": "../run/base.json",
+  "train": {
+    "steps": 30000,
+    "decay_steps": 0
+  }
 }

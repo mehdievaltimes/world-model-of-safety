@@ -4,8 +4,9 @@
     python scripts/evaluate.py --model untrained --mix mixed --out out/eval/untrained_mixed
     python scripts/evaluate.py --model runs/e1_mixed_s0/checkpoints/last.pt --out runs/e1_mixed_s0/metrics
 
---model is `oracle`, `oracle-amnesic` (a known-bad reference), `untrained`, or
-the path of a checkpoint. A checkpoint carries its own config; for the other
+--model is `oracle`, `oracle-amnesic` (a known-bad reference), `oracle-bayes`
+(the best possible predictor of random walks; it has no residual stream, so
+leave out `mechanistic`), `untrained`, or the path of a checkpoint. A checkpoint carries its own config; for the other
 models the config comes from --config, with --mix / --variant as overrides.
 Metrics already present in --out are kept unless --force is given.
 """
@@ -38,7 +39,7 @@ def main():
     ap.add_argument("--force", action="store_true")
     args = ap.parse_args()
 
-    is_ckpt = args.model not in ("oracle", "oracle-amnesic", "untrained")
+    is_ckpt = args.model not in ("oracle", "oracle-amnesic", "oracle-bayes", "untrained")
     if args.config:
         cfg = load_config(args.config)
     elif is_ckpt:

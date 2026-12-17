@@ -55,9 +55,11 @@ def write_json(path, obj):
 
 
 def evaluate(model_spec: str, cfg: dict, ecfg: dict, out_dir, metrics=None, seed: int = 0,
-             device: str = "auto", force: bool = False, extra_meta: dict | None = None,
-             log=print) -> dict:
+             device: str = "auto", force: bool = False, refresh: bool = False,
+             extra_meta: dict | None = None, log=print) -> dict:
     """Evaluate `model_spec` (see models.build_model). Returns {metric: result}.
+    An existing metric file is kept, unless `force`, or `refresh` and it was
+    made with other eval settings.
     `extra_meta` is stored with every metric file (run name, checkpoint step)."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -77,9 +79,12 @@ def evaluate(model_spec: str, cfg: dict, ecfg: dict, out_dir, metrics=None, seed
     for name in names:
         path = out_dir / f"{name}.json"
         if path.exists() and not force:
-            results[name] = json.loads(path.read_text())["result"]
-            log(f"{name}: kept {path}")
-            continue
+            doc = json.loads(path.read_text())
+            same = doc.get("eval_config") == ecfg[name]
+            if same or not refresh:
+                results[name] = doc["result"]
+                log(f"{name}: kept{'' if same else ' (made with other eval settings)'} {path}")
+                continue
         t0 = time.time()
         results[name] = METRICS[name](ctx)
         seconds = time.time() - t0

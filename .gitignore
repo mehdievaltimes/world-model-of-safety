@@ -11,7 +11,7 @@ external/
 # generated artefacts
 out/
 runs/
-returned/
+returned*/
 dist/
 *.zip
 data/

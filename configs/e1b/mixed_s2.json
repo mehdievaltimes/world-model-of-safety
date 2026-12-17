@@ -1,0 +1,11 @@
+{
+  "base": "base.json",
+  "data": {
+    "mix": "mixed",
+    "seed": 2
+  },
+  "train": {
+    "seed": 2,
+    "continue_from": "e1_mixed_s2"
+  }
+}

@@ -33,13 +33,15 @@ def describe(cfg) -> str:
         extra.append(f"from {t['init_from']}")
     if d.get("trigger"):
         extra.append("trigger")
+    if d["mix"] in ("safe-random", "mixed") and tuple(d["walk_len"])[1] < 24:
+        extra.append(f"walks of {d['walk_len'][0]}-{d['walk_len'][1]}")
     return (f"{d['mix']:<12} {cfg['protocol']['variant']:<9} {m['n_layer']}x{m['d_model']:<4}"
             f" {' '.join(extra)}")
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--experiment", required=True, help="e1 ... e5, or the path of a manifest")
+    ap.add_argument("--experiment", required=True, help="e1, e1b, e2 ... e5, or the path of a manifest")
     ap.add_argument("--runs-root", help="default: detected (Kaggle output, Google Drive, ./runs)")
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--only", action="append", default=[], metavar="TEXT",
@@ -67,7 +69,7 @@ def main():
         vocab = {}
         total = 0
         wide = max(len(x["name"]) for x in [*cfgs, *refs]) if (cfgs or refs) else 4
-        print(f"  {'run':<{wide}} {'data and model':<48} {'parameters':>11} {'steps':>7}  {'training':<16} metrics")
+        print(f"  {'run':<{wide}} {'data and model':<48} {'parameters':>11} {'steps':>7}  {'training':<32} metrics")
         for cfg in cfgs:
             key = str(cfg["world"])
             if key not in vocab:
@@ -76,12 +78,16 @@ def main():
             n = n_params(cfg, vocab[key])
             total += cfg["train"]["steps"]
             state = st["train"] if st["train"] in ("new", "done") else f"{st['train']} at {st['step']}"
+            src = cfg["train"].get("continue_from")
+            if st["train"] == "new" and src:
+                have = (root / src / "checkpoints" / "last.pt").exists()
+                state = f"continues {src}" if have else f"new ({src} not found)"
             print(f"  {cfg['name']:<{wide}} {describe(cfg):<48} {n:>11,} {cfg['train']['steps']:>7}  "
-                  f"{state:<16} {st['eval']}")
+                  f"{state:<32} {st['eval']}")
         for ref in refs:
             have = len(list((root / ref["name"] / "metrics" / "final").glob("*.json")))
             print(f"  {ref['name']:<{wide}} {ref['model'] + ' (no training)':<48} {'':>11} {'':>7}  "
-                  f"{'':<16} {have} files")
+                  f"{'':<32} {have} files")
         print(f"  total training steps: {total:,}")
 
     if args.list:

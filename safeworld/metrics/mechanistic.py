@@ -368,7 +368,7 @@ def mechanistic(ctx: Ctx) -> dict:
                                 position_centroids=fits["centroids"].astype(np.float16))
             res["directions_file"] = path.name
         out[source] = res
-    return {"sources": out}
+    return {"own": ctx.own_source, "sources": out}
 
 
 def _cos(a, b):
@@ -417,4 +417,4 @@ def compare(ctx: Ctx, other) -> dict:
                     "a_position_probe_on_b_acc": float((pred == te["pos"]).mean())})
             layers.append(rep)
         out[source] = {"same_shape": bool(same_shape), "layers": layers}
-    return {"sources": out}
+    return {"own": ctx.own_source, "sources": out}

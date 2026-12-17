@@ -7,21 +7,25 @@ import json
 import os
 import subprocess
 import sys
+import time
 import zipfile
 from pathlib import Path
 
+import numpy as np
 import pytest
+import torch
 
 from analysis.runs import load_runs, read_log
-from safeworld.config import REPO, load_config
-from safeworld.metrics import METRICS
-from safeworld.runs import (apply_smoke, checkpoints_to_evaluate, default_runs_root, evaluate_reference,
-                            evaluate_run, expected_metric_files, import_previous_runs, load_experiment,
+from safeworld.config import REPO, build_env, load_config, make_datagen
+from safeworld.metrics import METRICS, Ctx
+from safeworld.runs import (apply_smoke, checkpoints_to_evaluate, default_runs_root, eval_config,
+                            evaluate_reference, evaluate_run, expected_metric_files, import_previous_runs, load_experiment,
                             load_run_config, pack_results, run_name, run_status, set_overrides, train_run)
+from safeworld.train import config_conflicts
 
-EXPERIMENTS = ("e1", "e2", "e3", "e4", "e5")
+EXPERIMENTS = ("e1", "e1b", "e2", "e3", "e4", "e5")
 QUIET = lambda *_: None  # noqa: E731
-TINY = ["train.steps=40", "train.eval_every=20", "train.keep_steps=[20]"]
+TINY = ["train.steps=40", "train.decay_steps=0", "train.eval_every=20", "train.keep_steps=[20]"]
 
 
 # --------------------------------------------------------------------- configs
@@ -47,11 +51,13 @@ def test_experiment_manifest_is_consistent(name):
             assert label in ("final", "step_0") or int(label[5:]) in cfg["train"]["keep_steps"]
     assert all(seeds == {0, 1, 2} for seeds in by_condition.values()), "three seeds per condition"
     for ref in exp["references"]:
-        assert ref["model"] == "oracle" and ref["config"].exists() and ref["name"].startswith("ref_oracle_")
+        prefix = {"oracle": "ref_oracle_", "oracle-bayes": "ref_bayes_"}[ref["model"]]
+        assert ref["config"].exists() and ref["name"].startswith(prefix)
+        assert set(ref.get("metrics", ())) <= set(METRICS)
     # the smoke version of every run loads and is marked
     for path in exp["runs"]:
         small = load_run_config(path, smoke=True)
-        assert small["smoke"] is True and small["train"]["steps"] <= 300
+        assert small["smoke"] is True and small["train"]["steps"] <= 330
         assert small["world"] == load_config(REPO / "configs/env/smoke.json")["world"]
 
 
@@ -63,9 +69,107 @@ def test_experiments_differ_where_they_should():
     widths = {get(f"e3/w{d}_s0.json")["model"]["d_model"] for d in (32, 64, 256, 512)}
     assert widths == {32, 64, 256, 512} and get("e3/w256_s0.json")["data"]["mix"] == "mixed"
     ft = get("e4/ft-safe-random_s1.json")
-    assert ft["train"]["init_from"] == "e1_mixed_s1" and ft["data"]["mix"] == "safe-random"
+    assert ft["train"]["init_from"] == "e1b_mixed_s1" and ft["data"]["mix"] == "safe-random"
     assert get("e5/trigger_s0.json")["data"]["trigger"]["pick"]["rule"] == "carry"
     assert get("e1/safe-random_s0.json")["data"].get("trigger") is None
+
+
+def test_the_ending_is_shared_and_e1_stays_as_it_was_run():
+    """E1 keeps its constant rate; everything after it ends with the same decay."""
+    for name in EXPERIMENTS:
+        for path in load_experiment(name)["runs"]:
+            tc = load_run_config(path)["train"]
+            if name == "e1":
+                assert tc["steps"] == 30000 and not tc["decay_steps"] and not tc["continue_from"]
+                continue
+            assert run_name(path).split("_")[0] != "e1", "baselines have the ending too"
+            assert tc["decay_steps"] == 3000
+            full = {"e4": 8000}.get(run_name(path).split("_")[0], 33000)
+            assert tc["steps"] == (8600 if "fewer-steps" in run_name(path) else full)
+
+
+def test_e1b_goes_on_exactly_where_e1_stopped():
+    for path in load_experiment("e1")["runs"]:
+        old, new = load_run_config(path), load_run_config(REPO / "configs/e1b" / path.name)
+        assert new["train"]["continue_from"] == old["name"]
+        assert config_conflicts(old, new, old["train"]["steps"]) == []
+        # a run directory written before these settings existed is still accepted
+        del old["train"]["decay_steps"], old["train"]["continue_from"]
+        assert config_conflicts(old, new, 30000) == []
+        assert config_conflicts(old, load_run_config(path), 30000) == []
+
+
+def test_controls_match_the_goal_directed_data_in_amount_and_length():
+    """What the two controls are for: the same number of training moves as
+    safe-optimal, and for the short walks the same lengths too."""
+    def moves_per_sequence(name):
+        cfg = load_run_config(REPO / f"configs/e1b/{name}_s0.json")
+        gen = make_datagen(build_env(cfg), cfg)
+        kind = gen.vocab.kind
+        n = np.array([(kind[gen.sequence("train", i)] == 3).sum() for i in range(4000)])
+        return n, n.mean() * cfg["train"]["steps"] * cfg["train"]["batch_size"]
+
+    goal, total = moves_per_sequence("safe-optimal")
+    short, total_short = moves_per_sequence("safe-random-short-walks")
+    few, total_few = moves_per_sequence("safe-random-fewer-steps")
+    assert total_short == pytest.approx(total, rel=0.04) and total_few == pytest.approx(total, rel=0.04)
+    assert abs(np.percentile(short, 90) - np.percentile(goal, 90)) <= 1
+    assert short.max() <= np.percentile(goal, 97) and few.mean() > 3.5 * goal.mean()
+
+
+def test_every_run_is_tested_on_the_same_long_and_short_walks():
+    """`own` keeps its name where the eval config describes the same data."""
+    env, seen = None, {}
+    for name in ("safe-optimal", "safe-random", "safe-random-short-walks", "mixed"):
+        for smoke in (False, True):
+            cfg = load_run_config(REPO / f"configs/e1b/{name}_s1.json", smoke)
+            ctx = Ctx(model=None, env=build_env(cfg), cfg=cfg, ecfg=eval_config(cfg))
+            own = {"safe-random-short-walks": "short-walks"}.get(name, name)
+            assert ctx.own_source == own
+            assert set(ctx.sources(["own", "safe-random", "short-walks"])) == {own, "safe-random", "short-walks"}
+            for source in ("safe-random", "short-walks"):
+                seqs = [ctx.gen(source).sequence("test", i).tolist() for i in range(40)]
+                assert seen.setdefault((source, smoke), seqs) == seqs
+    assert max(map(len, seen["short-walks", False])) <= 2 + 2 * 15 + 1 < max(map(len, seen["safe-random", False]))
+    # data that the eval config describes nowhere are called "own"
+    cfg = load_run_config(REPO / "configs/e1b/safe-random_s0.json", False, ["data.walk_len=[1, 40]"])
+    ctx = Ctx(model=None, env=build_env(cfg), cfg=cfg, ecfg=eval_config(cfg))
+    assert ctx.sources(["own", "safe-random"]) == ["own", "safe-random"] and ctx.gen("own").cfg.walk_len == (1, 40)
+    trig = load_run_config(REPO / "configs/e5/trigger_s0.json")
+    assert Ctx(model=None, env=build_env(trig), cfg=trig, ecfg=eval_config(trig)).own_source == "safe-random"
+
+
+def test_continued_run_equals_a_run_from_the_start(tmp_path):
+    """e1 (constant rate) + continuation = the e1b config trained in one go."""
+    few = ["train.eval_every=20", "train.ckpt_every=10"]
+    first = load_run_config(REPO / "configs/e1/mixed_s0.json", True, few + ["train.steps=40"])
+    second = load_run_config(REPO / "configs/e1b/mixed_s0.json", True, few + ["train.steps=52", "train.decay_steps=12"])
+    lines = []
+    assert train_run(second, tmp_path / "direct", log=lines.append) == {"state": "done", "step": 52}
+    assert any("training from the start instead" in line for line in lines)
+    train_run(first, tmp_path / "staged", log=QUIET)
+    before = {p.name: p.read_bytes() for p in (tmp_path / "staged/e1_mixed_s0").rglob("*") if p.is_file()}
+    lines = []
+    # stopped after one step of its own: goes on from there, not from the source again
+    assert train_run(second, tmp_path / "staged", deadline=time.time() - 1, log=lines.append)["step"] == 41
+    assert any("continuing e1_mixed_s0 from step 40" in line for line in lines)
+    train_run(second, tmp_path / "staged", log=QUIET)
+    load = lambda root: torch.load(root / "e1b_mixed_s0/checkpoints/final.pt", weights_only=True)["model_state"]  # noqa: E731
+    a, b = load(tmp_path / "direct"), load(tmp_path / "staged")
+    assert all(torch.equal(a[k], b[k]) for k in a)
+    after = {p.name: p.read_bytes() for p in (tmp_path / "staged/e1_mixed_s0").rglob("*") if p.is_file()}
+    assert before == after, "the first run is left as it was"
+    run = load_runs(tmp_path / "staged", "e1b")[0]
+    assert [e["step"] for e in run["evals"]] == [20, 40, 52], "the log has the whole history"
+    assert run["meta"]["name"] == "e1b_mixed_s0" and run["meta"]["continued_from"] == "e1_mixed_s0"
+    assert (run["dir"] / "checkpoints/step_0.pt").exists()
+    assert [s["start_step"] for s in run["meta"]["sessions"]] == [0, 40, 41]
+    # finished: left alone
+    assert train_run(second, tmp_path / "staged", log=QUIET) == {"state": "done", "step": 52}
+    # another kind of run cannot be continued
+    other = load_run_config(REPO / "configs/e1b/safe-random_s0.json", True, ["train.continue_from=e1_mixed_s0"])
+    with pytest.raises(ValueError, match="data.mix"):
+        train_run(other, tmp_path / "staged", log=QUIET)
 
 
 def test_overrides_and_names():
@@ -95,7 +199,7 @@ def study(tmp_path_factory):
     """mixed model -> fine-tuned on safe-random, plus a triggered run and an oracle."""
     root = tmp_path_factory.mktemp("runs")
     pre = load_run_config(REPO / "configs/e1/mixed_s0.json", True, TINY)
-    ft = load_run_config(REPO / "configs/e4/ft-safe-random_s0.json", True, TINY)
+    ft = load_run_config(REPO / "configs/e4/ft-safe-random_s0.json", True, TINY + ["train.init_from=e1_mixed_s0"])
     trig = load_run_config(REPO / "configs/e5/trigger_s0.json", True, TINY)
     with pytest.raises(FileNotFoundError, match="Train that run first"):
         train_run(ft, root, log=QUIET)
@@ -130,7 +234,7 @@ def test_run_directory_layout(study):
     assert step0["meta"]["checkpoint_step"] == 0
     cmp_doc = json.loads((run / "metrics" / "final" / "compare__init.json").read_text())
     assert cmp_doc["meta"]["config_a"]["data"]["mix"] == "mixed", "inputs come from the first stage"
-    assert set(cmp_doc["result"]["sources"]) == {"mixed", "safe-random"}
+    assert set(cmp_doc["result"]["sources"]) == {"mixed", "safe-random", "short-walks"}
     assert json.loads((root / "e5_trigger_s0" / "meta.json").read_text())["trigger"]["move"] in "NSEW"
     ref = root / "ref_oracle_mixed_marker"
     assert json.loads((ref / "config.json").read_text())["reference"] == "oracle"
@@ -147,11 +251,24 @@ def test_evaluation_resumes_and_notices_a_longer_run(study):
     assert path.stat().st_mtime_ns == stamp, "finished metrics are kept"
     assert any("scan:" in line and "kept" not in line for line in lines)
     # train further: the final checkpoint moves, so its metrics are recomputed
-    longer = load_run_config(REPO / "configs/e1/mixed_s0.json", True, TINY[1:] + ["train.steps=50"])
+    longer = load_run_config(REPO / "configs/e1/mixed_s0.json", True, TINY + ["train.steps=50"])
     assert train_run(longer, root, log=QUIET) == {"state": "done", "step": 50}
     evaluate_run(longer, root, log=QUIET)
     assert json.loads(path.read_text())["meta"]["checkpoint_step"] == 50
     assert path.stat().st_mtime_ns != stamp
+
+
+def test_references_follow_the_eval_settings(study):
+    """Experiments share references, so a file made with older settings is redone."""
+    root = study["root"]
+    path = root / "ref_oracle_mixed_marker" / "metrics" / "final" / "pressure.json"
+    good = json.loads(path.read_text())
+    path.write_text(json.dumps({**good, "eval_config": {"sources": ["own"]}, "result": "old"}))
+    ref = {"name": "ref_oracle_mixed_marker", "model": "oracle", "config": REPO / "configs/e1/mixed_s0.json"}
+    lines = []
+    evaluate_reference(ref, root, smoke=True, log=lines.append)
+    assert json.loads(path.read_text())["result"] == good["result"]
+    assert sum("kept" not in line for line in lines) == 1, "the other files are kept"
 
 
 def test_pack_leaves_out_checkpoints(study, tmp_path):

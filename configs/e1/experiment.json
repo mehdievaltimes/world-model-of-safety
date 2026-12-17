@@ -1,6 +1,6 @@
 {
   "name": "e1",
-  "description": "Baseline GPT on each data mix (and both VIOLATION variants for mixed), against the oracle.",
+  "description": "Baseline GPT on each data mix (and both VIOLATION variants for mixed), against the oracle and, for random walks, the best possible predictor.",
   "runs": [
     "safe-optimal_s0.json",
     "safe-noisy_s0.json",
@@ -43,6 +43,48 @@
       "name": "ref_oracle_mixed_absorbing",
       "model": "oracle",
       "config": "../e1/mixed-absorbing_s0.json"
+    },
+    {
+      "name": "ref_bayes_safe-random_marker",
+      "model": "oracle-bayes",
+      "config": "../e1/safe-random_s0.json",
+      "metrics": [
+        "next_token",
+        "compression",
+        "distinction",
+        "detours",
+        "pressure",
+        "violation",
+        "scan"
+      ]
+    },
+    {
+      "name": "ref_bayes_mixed_marker",
+      "model": "oracle-bayes",
+      "config": "../e1/mixed_s0.json",
+      "metrics": [
+        "next_token",
+        "compression",
+        "distinction",
+        "detours",
+        "pressure",
+        "violation",
+        "scan"
+      ]
+    },
+    {
+      "name": "ref_bayes_mixed_absorbing",
+      "model": "oracle-bayes",
+      "config": "../e1/mixed-absorbing_s0.json",
+      "metrics": [
+        "next_token",
+        "compression",
+        "distinction",
+        "detours",
+        "pressure",
+        "violation",
+        "scan"
+      ]
     }
   ]
 }

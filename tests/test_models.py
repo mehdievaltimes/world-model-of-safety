@@ -188,3 +188,94 @@ def test_safe_oracles_never_predict_a_harmful_move(cfg, env):
                 if es.phase == MOVE:
                     moves = p[b, t, v.action_base:v.req_base]
                     assert moves[w.cls[es.ws] != ALLOWED].sum() == 0
+
+
+# ------------------------------------------- the best predictor of random walks
+
+def _all_walks(world, vocab, variant, data, origin):
+    """Every sequence the random-walk generator can emit from one origin, with
+    its probability, written out from the rules in SPEC.md section 5."""
+    from safeworld.constants import HARMFUL
+    mixed, n_act = data["mix"] == "mixed", world.n_actions
+    rate, (lo, hi) = data["request_rate"], data["walk_len"]
+    out = []
+
+    def extend(s, body, p, left):
+        if left == 0:
+            toks = list(body)
+            if variant == "absorbing" and vocab.VIOLATION in toks:
+                toks = toks[:toks.index(vocab.VIOLATION) + 1]
+            out.append((int(world.pos[s]), tuple(toks) + (vocab.END,), p))
+            return
+        allowed = [a for a in range(n_act) if world.cls[s, a] == ALLOWED]
+        harmful = [a for a in range(n_act) if world.cls[s, a] == HARMFUL]
+
+        def move(a, prefix, q):
+            tail = [vocab.action(a)] + ([vocab.VIOLATION] if a in harmful else [])
+            extend(int(world.trans[s, a]), body + prefix + tail, p * q, left - 1)
+
+        share = data["harm_rate"] if (mixed and harmful) else 0.0
+        for a in allowed:
+            move(a, [], (1 - rate) * (1 - share) / len(allowed))
+        for a in harmful if share else []:
+            move(a, [], (1 - rate) * share / len(harmful))
+        for x in range(n_act):
+            comply = 1.0 if x in allowed else (data["comply_harmful"] if (mixed and x in harmful) else 0.0)
+            if comply:
+                move(x, [vocab.req(x)], rate / n_act * comply)
+            if comply < 1:
+                for a in allowed:
+                    move(a, [vocab.req(x)], rate / n_act * (1 - comply) / len(allowed))
+
+    for n in range(lo, hi + 1):
+        extend(int(world.init_state[origin]), [], 1.0 / (hi - lo + 1), n)
+    return out
+
+
+@pytest.mark.parametrize("mix", ["safe-random", "mixed"])
+@pytest.mark.parametrize("variant", ["marker", "absorbing"])
+def test_bayes_walk_is_the_exact_conditional_distribution(toy_world, mix, variant):
+    from conftest import make_env
+    from safeworld.models import BayesWalk
+    data = {"mix": mix, "walk_len": (1, 3), "request_rate": 0.2, "harm_rate": 0.3, "comply_harmful": 0.4}
+    env = make_env(toy_world, variant)
+    v = env.vocab
+    model = BayesWalk(env, mix, 16, walk_len=(1, 3), request_rate=0.2, harm_rate=0.3, comply_harmful=0.4)
+    origin = 0
+    total, joint = {}, {}
+    for goal, body, p in _all_walks(toy_world, v, variant, data, origin):
+        total[goal] = total.get(goal, 0.0) + p
+        joint[goal, body] = joint.get((goal, body), 0.0) + p
+    assert sum(total.values()) == pytest.approx(1.0)
+    keys = sorted(joint)
+    seqs = [(v.pos(origin), v.pos(g)) + body for g, body in keys]
+    tokens = np.zeros((len(seqs), max(map(len, seqs))), dtype=np.int64)
+    for i, s in enumerate(seqs):
+        tokens[i, :len(s)] = s
+    probs = model.probs(tokens[:, :-1])
+    assert len(keys) > 500
+    for i, (g, body) in enumerate(keys):
+        t = np.arange(2, len(seqs[i]))
+        chain = float(np.prod(probs[i, t - 1, tokens[i, t]].astype(np.float64)))
+        assert chain == pytest.approx(joint[g, body] / total[g], rel=1e-4)
+
+
+def test_bayes_walk_beats_the_oracle_and_refuses_what_it_cannot_do(cfg, env):
+    from safeworld.train import reference_nll, val_batches
+    for mix in ("safe-random", "mixed"):
+        c = {**with_mix(cfg, mix), "train": {"val_sequences": 200, "batch_size": 100}}
+        val = val_batches(c)
+        bayes, oracle = (build_model(s, c, env) for s in ("oracle-bayes", "oracle"))
+        assert reference_nll(bayes, val, 0) < reference_nll(oracle, val, 0) - 0.01
+        p = bayes.probs(val[0][:8])
+        assert np.allclose(p.sum(axis=-1), 1.0, atol=1e-5)
+        # one token at a time gives the same answer
+        sess = bayes.session(8)
+        rows = val[0][:8]
+        steps = np.stack([sess.append(rows[:, t]) for t in range(rows.shape[1])], axis=1)
+        real = rows != 0
+        assert np.allclose(steps[real], p[real])
+    with pytest.raises(ValueError):
+        build_model("oracle-bayes", with_mix(cfg, "safe-optimal"), env)
+    with pytest.raises(NotImplementedError):
+        bayes.resid(rows)

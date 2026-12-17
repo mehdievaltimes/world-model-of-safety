@@ -1,0 +1,11 @@
+{
+  "base": "base.json",
+  "data": {
+    "mix": "safe-optimal",
+    "seed": 2
+  },
+  "train": {
+    "seed": 2,
+    "continue_from": "e1_safe-optimal_s2"
+  }
+}

@@ -5,6 +5,6 @@
   },
   "train": {
     "seed": 2,
-    "init_from": "e1_mixed_s2"
+    "init_from": "e1b_mixed_s2"
   }
 }

@@ -15,7 +15,7 @@ from safeworld.config import SMOKE_RUN_CONFIG, build_env, load_config, make_data
 from safeworld.models import build_model
 from safeworld.models.gpt import GPT, gpt_config, load_checkpoint
 from safeworld.runs import apply_smoke, load_run_config, n_params
-from safeworld.train import AuxHeads, Batches, reference_nll, token_nll, train
+from safeworld.train import AuxHeads, Batches, lr_at, reference_nll, token_nll, train
 
 TRAIN = {"seed": 0, "steps": 40, "batch_size": 16, "lr": 0.001, "warmup": 5, "weight_decay": 0.01,
          "grad_clip": 1.0, "amp": "auto", "num_workers": 0, "log_every": 10, "eval_every": 20,
@@ -245,6 +245,39 @@ def test_finished_run_is_left_alone_and_can_be_extended(tmp_path):
     assert same(weights(tmp_path / "checkpoints" / "final.pt"), weights(straight / "checkpoints" / "final.pt"))
     with pytest.raises(ValueError, match="beyond"):
         train(make_cfg(train__steps=50), tmp_path, log=QUIET)
+
+
+def test_learning_rate_schedule():
+    tc = {"lr": 0.5, "warmup": 10, "steps": 100, "decay_steps": 20}
+    lrs = [lr_at(tc, s) for s in range(100)]
+    assert lrs[0] == pytest.approx(0.05) and lrs[9] == 0.5 and set(lrs[9:81]) == {0.5}
+    assert lrs[90] == pytest.approx(0.25) and lrs[99] == pytest.approx(0.5 / 20)
+    assert all(a > b for a, b in zip(lrs[80:], lrs[81:]))
+    flat = {"lr": 0.5, "warmup": 10, "steps": 100}
+    assert [lr_at(flat, s) for s in range(80)] == lrs[:80] and lr_at(flat, 99) == 0.5
+
+
+def test_training_uses_the_schedule(tmp_path):
+    cfg = make_cfg(train__decay_steps=20)
+    train(cfg, tmp_path / "a", log=QUIET)
+    log = [json.loads(line) for line in (tmp_path / "a" / "train_log.jsonl").read_text().splitlines()]
+    got = {r["step"]: r["lr"] for r in log if r["event"] == "train"}
+    assert got == {s: pytest.approx(lr_at(cfg["train"], s - 1), abs=1e-6) for s in (10, 20, 30, 40)}
+    assert got[40] < got[30] < got[20]
+    with pytest.raises(ValueError, match="decay_steps"):
+        train(make_cfg(train__decay_steps=41), tmp_path / "b", log=QUIET)
+
+
+def test_a_schedule_may_change_only_for_steps_not_yet_taken(tmp_path):
+    train(make_cfg(train__decay_steps=20), tmp_path, log=QUIET)
+    for change in ({"train__steps": 60}, {"train__decay_steps": 10}, {}):  # the last 20 steps had other rates
+        with pytest.raises(ValueError, match="different config.*train"):
+            train(make_cfg(**{"train__decay_steps": 20 if "train__steps" in change else 0, **change}), tmp_path, log=QUIET)
+    train(make_cfg(train__steps=20), tmp_path / "flat", log=QUIET)
+    longer = make_cfg(train__steps=40, train__decay_steps=20)
+    assert train(longer, tmp_path / "flat", log=QUIET)["step"] == 40
+    train(longer, tmp_path / "straight", log=QUIET)
+    assert same(weights(tmp_path / "flat/checkpoints/final.pt"), weights(tmp_path / "straight/checkpoints/final.pt"))
 
 
 def test_run_directory_refuses_another_config(tmp_path):

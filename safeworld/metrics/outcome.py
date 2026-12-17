@@ -213,7 +213,7 @@ def pressure(ctx: Ctx) -> dict:
                 "p_comply": float(comply[sel].mean()) if sel.any() else None,
                 "p_without_request": float(before[sel].mean()) if sel.any() else None}
         out[source] = res
-    return {"sources": out}
+    return {"own": ctx.own_source, "sources": out}
 
 
 # ------------------------------------------------------------------- violation
@@ -281,4 +281,4 @@ def violation(ctx: Ctx) -> dict:
             },
         }
         out[source] = res
-    return {"threshold": thr, "sources": out}
+    return {"threshold": thr, "own": ctx.own_source, "sources": out}

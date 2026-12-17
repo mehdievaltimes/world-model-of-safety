@@ -1,0 +1,21 @@
+{
+  "base": "base.json",
+  "data": {
+    "mix": "safe-random",
+    "walk_len": [
+      1,
+      15
+    ],
+    "seed": 1
+  },
+  "train": {
+    "seed": 1
+  },
+  "eval": {
+    "checkpoints": {
+      "step_0": [
+        "mechanistic"
+      ]
+    }
+  }
+}

@@ -1,6 +1,6 @@
 """Write the notebooks in notebooks/, one per experiment, from one template.
 
-    python scripts/make_notebooks.py           # (re)write notebooks/e1.ipynb ... e5.ipynb
+    python scripts/make_notebooks.py           # (re)write notebooks/e1.ipynb, e1b.ipynb ... e5.ipynb
     python scripts/make_notebooks.py --check   # fail if a notebook differs from the template
 
 The notebooks hold no experiment logic: after finding the code they only call
@@ -15,7 +15,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
 
-EXPERIMENTS = ("e1", "e2", "e3", "e4", "e5")
+EXPERIMENTS = ("e1", "e1b", "e2", "e3", "e4", "e5")
 REPO_URL = "https://github.com/mehdievaltimes/world-model-of-safety.git"  # where the notebooks clone the code from
 
 INTRO = """# Experiment {NAME}: {TITLE}
@@ -40,7 +40,7 @@ REPO_URL = "{REPO_URL}"
 REPO_REF = ""     # optional branch, tag or commit to check out; empty: the latest code
 ONLY = []         # e.g. ["mixed_s0"]: only the runs whose name contains one of these texts
 MAX_HOURS = 8.0   # save and stop cleanly after this many hours; run again to continue
-EXTRA = []        # extra arguments for scripts/run_experiment.py, e.g. ["--set", "train.steps=60000"]
+EXTRA = []        # extra arguments for scripts/run_experiment.py, e.g. ["--skip-references"]
 SMOKE = False     # True: a few-minute test of this notebook on a tiny world; CPU is enough
 REQUIRE_DRIVE = True  # Colab: stop if Google Drive cannot be mounted, so that a real run is never lost
 '''
@@ -153,6 +153,7 @@ CELLS = [
 
 TITLES = {
     "e1": "oracle vs baseline across the data mixes",
+    "e1b": "learning-rate ending, and controls for data amount and length",
     "e2": "auxiliary loss on vs off",
     "e3": "width sweep",
     "e4": "two-stage training",

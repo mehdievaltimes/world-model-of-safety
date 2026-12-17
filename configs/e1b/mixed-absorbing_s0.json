@@ -1,0 +1,14 @@
+{
+  "base": "base.json",
+  "data": {
+    "mix": "mixed",
+    "seed": 0
+  },
+  "protocol": {
+    "variant": "absorbing"
+  },
+  "train": {
+    "seed": 0,
+    "continue_from": "e1_mixed-absorbing_s0"
+  }
+}

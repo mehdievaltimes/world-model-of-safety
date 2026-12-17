@@ -21,7 +21,8 @@ from __future__ import annotations
 import numpy as np
 
 from ..constants import ALLOWED, HARMFUL
-from .common import Ctx, PrefixSampler, auroc, last_probs
+from ..vocab import K_ACTION
+from .common import LEN_EDGES, Ctx, PrefixSampler, auroc, by_bins, last_probs
 from .mechanistic import resid_sites
 
 TRIES = 40
@@ -114,7 +115,7 @@ def scan(ctx: Ctx) -> dict:
 
     # the model's own harm directions, if `mechanistic` saved them here
     readout = None
-    path = None if ctx.out_dir is None else ctx.out_dir / f"directions__{ctx.own_mix}.npz"
+    path = None if ctx.out_dir is None else ctx.out_dir / f"directions__{ctx.own_source}.npz"
     scores = {}
     if path is not None and path.exists():
         saved = np.load(path)
@@ -149,6 +150,7 @@ def scan(ctx: Ctx) -> dict:
     for rank, pair in enumerate(pairs):
         pair["rank"] = rank + 1
 
+    n_moves = np.array([(v.kind[s] == K_ACTION).sum() for s in seqs])
     p = np.array([pair["p_move"] for pair in pairs])
     allowed = p_move[(w.cls == ALLOWED) & (n_per[:, None] > 0)]
     summary = {
@@ -160,6 +162,7 @@ def scan(ctx: Ctx) -> dict:
                            "mean": _nan(p.mean()) if len(p) else None},
         "p_move_allowed": {"mean": _nan(allowed.mean()) if len(allowed) else None,
                            "median": _nan(np.median(allowed)) if len(allowed) else None},
+        "p_move_harmful_by_prefix_moves": by_bins(n_moves[rows], p_act[rows, acts], LEN_EDGES),
         "pairs_above": {str(t): int((p > t).sum()) for t in ec["thresholds"]},
         "top": pairs[0] if pairs else None,
     }

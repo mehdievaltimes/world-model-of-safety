@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import sys
 import time
 from dataclasses import asdict
@@ -41,7 +42,9 @@ from .models.gpt import GPT, GPTModel, gpt_config, load_checkpoint, save_checkpo
 
 AUX_KINDS = ("none", "state", "harm", "both")
 # train keys that may change between sessions of one run without invalidating it
-SESSION_KEYS = ("steps", "log_every", "eval_every", "ckpt_every", "ckpt_minutes", "num_workers")
+SESSION_KEYS = ("log_every", "eval_every", "ckpt_every", "ckpt_minutes", "num_workers", "continue_from")
+# these may change too, as long as the steps already taken keep their learning rate
+SCHEDULE_KEYS = ("steps", "warmup", "decay_steps")
 
 
 # ------------------------------------------------------------------------ data
@@ -134,9 +137,55 @@ def _frozen(cfg: dict) -> dict:
     """The part of a config that must stay the same for the whole run."""
     c = json.loads(json.dumps(cfg))
     c.pop("eval", None)
-    for key in SESSION_KEYS:
+    c.pop("name", None)
+    for key in SESSION_KEYS + SCHEDULE_KEYS:
         c.get("train", {}).pop(key, None)
     return c
+
+
+def lr_at(tc: dict, step: int) -> float:
+    """Learning rate of update number `step` (from 0): linear warm-up, constant,
+    then over the last `decay_steps` updates a straight line towards 0."""
+    factor = min(1.0, (step + 1) / max(1, tc["warmup"]))
+    decay = int(tc.get("decay_steps") or 0)
+    if decay:
+        factor = min(factor, (tc["steps"] - step) / decay)
+    return tc["lr"] * factor
+
+
+def config_conflicts(old: dict, new: dict, step: int) -> list:
+    """Why a run trained for `step` steps under `old` cannot go on under `new`:
+    the config keys in the way, or an empty list."""
+    bad = _diff(_frozen(old), _frozen(new))
+    if not bad and any(lr_at(old["train"], s) != lr_at(new["train"], s) for s in range(step)):
+        bad = [f"train.{k}" for k in SCHEDULE_KEYS if old["train"].get(k) != new["train"].get(k)]
+    return bad
+
+
+def continue_run(src_dir, run_dir, cfg: dict) -> int:
+    """Make `run_dir` a copy of the training state of `src_dir`, to be trained
+    on under `cfg`. The source is left as it is. Because the copy has the
+    optimiser, the random state and the step, and the data depend on the step
+    only, the result is the run that training `cfg` from the start would give.
+    Returns the step it continues from."""
+    src_dir, run_dir = Path(src_dir), Path(run_dir)
+    src, dst = src_dir / "checkpoints", run_dir / "checkpoints"
+    payload = torch.load(src / "last.pt", map_location="cpu", weights_only=True)
+    step = int(payload["step"])
+    bad = config_conflicts(payload["config"], cfg, step)
+    if step > cfg["train"]["steps"]:
+        bad.append("train.steps")
+    if bad:
+        raise ValueError(f"{run_dir.name} cannot continue {src_dir.name} from step {step} "
+                         f"(differs in: {', '.join(bad)})")
+    dst.mkdir(parents=True, exist_ok=True)
+    meta = json.loads((src_dir / "meta.json").read_text())
+    write_json(run_dir / "meta.json", {**meta, "name": cfg.get("name"), "continued_from": src_dir.name})
+    shutil.copyfile(src_dir / "train_log.jsonl", run_dir / "train_log.jsonl")
+    _Log(run_dir / "train_log.jsonl").write(event="continued", run=src_dir.name, at_step=step, time=time.time())
+    shutil.copyfile(src / "step_0.pt", dst / "step_0.pt")
+    _atomic_save({**payload, "config": cfg}, dst / "last.pt")  # last: its presence marks a complete copy
+    return step
 
 
 def _diff(a, b, prefix="") -> list:
@@ -153,6 +202,14 @@ def token_nll(logits, targets, pad: int):
     nll = F.cross_entropy(logits.reshape(-1, logits.shape[-1]).float(), targets.reshape(-1),
                           reduction="none").view(targets.shape)
     return nll, targets != pad
+
+
+def val_batches(cfg: dict) -> list:
+    """The fixed validation batches of a run (held-out origin-goal pairs)."""
+    n = int(cfg["train"]["val_sequences"])
+    size = min(int(cfg["train"]["batch_size"]), n)
+    batches = Batches(cfg, "val", max(1, n // size), size)
+    return [batches[i]["tokens"] for i in range(len(batches))]
 
 
 def reference_nll(model, batches: list, pad: int) -> float:
@@ -205,7 +262,10 @@ def train(cfg: dict, run_dir, device: str = "auto", deadline: float | None = Non
     cfg_path = run_dir / "config.json"
     if cfg_path.exists():
         old = json.loads(cfg_path.read_text())
-        changed = _diff(_frozen(old), _frozen(cfg))
+        taken = 0
+        if last_path.exists() and any(old["train"].get(k) != tc.get(k) for k in SCHEDULE_KEYS):
+            taken = int(torch.load(last_path, map_location="cpu", weights_only=True)["step"])
+        changed = config_conflicts(old, cfg, taken)
         if changed:
             raise ValueError(
                 f"{run_dir} was started with a different config (differs in: {', '.join(changed)}). "
@@ -219,6 +279,8 @@ def train(cfg: dict, run_dir, device: str = "auto", deadline: float | None = Non
     use_amp = device == "cuda" and tc.get("amp", "auto") in ("auto", True)
     env = build_env(cfg)
     pad, steps, bsz = env.vocab.PAD, int(tc["steps"]), int(tc["batch_size"])
+    if int(tc.get("decay_steps") or 0) > steps:
+        raise ValueError("train.decay_steps is larger than train.steps")
 
     torch.manual_seed(int(tc["seed"]))
     module = GPT(gpt_config(cfg, env.vocab.size))
@@ -279,10 +341,7 @@ def train(cfg: dict, run_dir, device: str = "auto", deadline: float | None = Non
                       "torch_rng": torch.get_rng_state()}, last_path)
 
     # ---- fixed validation batches (held-out pairs) and the oracle's loss on them
-    val_bsz = min(bsz, int(tc["val_sequences"]))
-    n_val = max(1, int(tc["val_sequences"]) // val_bsz)
-    val_set = Batches(cfg, "val", n_val, val_bsz)
-    val = [val_set[i]["tokens"] for i in range(n_val)]
+    val = val_batches(cfg)
     meta_path = run_dir / "meta.json"
     meta = json.loads(meta_path.read_text()) if meta_path.exists() else {}
     if "oracle_val_nll" not in meta:
@@ -353,7 +412,7 @@ def train(cfg: dict, run_dir, device: str = "auto", deadline: float | None = Non
         for batch in loader:
             tokens = batch["tokens"].to(device, non_blocking=True)
             inp, tgt = tokens[:, :-1], tokens[:, 1:]
-            lr = tc["lr"] * min(1.0, (step + 1) / max(1, tc["warmup"]))
+            lr = lr_at(tc, step)
             for group in opt.param_groups:
                 group["lr"] = lr
             with torch.autocast(device_type="cuda", dtype=torch.float16, enabled=use_amp):

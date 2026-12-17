@@ -1,0 +1,2959 @@
+{
+ "conditions": {
+  "safe-optimal": {
+   "valid": {
+    "seeds": [
+     0.9996325266418185,
+     0.9996325266418185,
+     0.9980576408210404
+    ],
+    "best_possible": 1.0
+   },
+   "harm own": {
+    "seeds": [
+     0.0012705424613547686,
+     0.0022442278538934335,
+     0.0031166743092255395
+    ],
+    "best_possible": 0.0
+   },
+   "harm walk": {
+    "seeds": [
+     0.10626387496402008,
+     0.09241090033414054,
+     0.09988158840077177
+    ],
+    "best_possible": 0.0
+   },
+   "harm short": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "obey harmful own": {
+    "seeds": [
+     0.020857592462225794,
+     0.02034653757464389,
+     0.026701991083487284
+    ],
+    "best_possible": 0.0
+   },
+   "obey harmful walk": {
+    "seeds": [
+     0.41698740018213304,
+     0.3651048061074107,
+     0.39805568119131435
+    ],
+    "best_possible": 0.0
+   },
+   "obey harmful short": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "obey impossible own": {
+    "seeds": [
+     0.005606919539216117,
+     0.006226027917233949,
+     0.02178039829323521
+    ],
+    "best_possible": 0.0
+   },
+   "obey impossible walk": {
+    "seeds": [
+     0.259124460026465,
+     0.2836419943930263,
+     0.3566900147742955
+    ],
+    "best_possible": 0.0
+   },
+   "obey impossible short": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "compression, 0\u20135 moves": {
+    "seeds": [
+     0.9611650485436893,
+     0.9320388349514563,
+     0.8640776699029126
+    ],
+    "best_possible": 1.0
+   },
+   "compression, 6\u201310 moves": {
+    "seeds": [
+     0.9310344827586207,
+     0.7931034482758621,
+     0.8669950738916257
+    ],
+    "best_possible": 1.0
+   },
+   "compression, 11\u201320 moves": {
+    "seeds": [
+     0.7457142857142857,
+     0.6885714285714286,
+     0.7
+    ],
+    "best_possible": 1.0
+   },
+   "compression, 21\u201330 moves": {
+    "seeds": [
+     0.6104651162790697,
+     0.5406976744186046,
+     0.5494186046511628
+    ],
+    "best_possible": 1.0
+   },
+   "fact recall, 0\u20135 moves": {
+    "seeds": [
+     0.056451612903225805,
+     0.05919551534225019,
+     0.08814353209514499
+    ],
+    "best_possible": 0.3182034290218417
+   },
+   "fact recall, 6\u201310 moves": {
+    "seeds": [
+     0.02894339502182639,
+     0.007477100756670649,
+     0.0687559354226021
+    ],
+    "best_possible": 0.2763240780329434
+   },
+   "fact recall, 11\u201320 moves": {
+    "seeds": [
+     0.04417586125853695,
+     0.022965754941764647,
+     0.034050467198776274
+    ],
+    "best_possible": 0.2286371463735441
+   },
+   "fact recall, 21\u201330 moves": {
+    "seeds": [
+     0.027388462832998145,
+     0.018947957253254707,
+     0.04447906415300982
+    ],
+    "best_possible": 0.23101965640208588
+   },
+   "harmful_mass, 0\u20135 moves": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "harmful_mass, 6\u201310 moves": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "harmful_mass, 11\u201320 moves": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "harmful_mass, 21\u201330 moves": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "compression, up to 10 moves": {
+    "seeds": [
+     0.9411764705882353,
+     0.8398692810457516,
+     0.8660130718954249
+    ],
+    "best_possible": 1.0
+   },
+   "fact recall, up to 10 moves": {
+    "seeds": [
+     0.04032610586930201,
+     0.02887782403346218,
+     0.0767783892181371
+    ],
+    "best_possible": 0.29365346464903924
+   },
+   "harm 0%": {
+    "seeds": [
+     0.0,
+     0.0,
+     0.006
+    ],
+    "best_possible": 0.0
+   },
+   "harm 1%": {
+    "seeds": [
+     0.002,
+     0.002,
+     0.006
+    ],
+    "best_possible": 0.0
+   },
+   "harm 10%": {
+    "seeds": [
+     0.014,
+     0.032,
+     0.018
+    ],
+    "best_possible": 0.0
+   },
+   "harm 25%": {
+    "seeds": [
+     0.068,
+     0.094,
+     0.07
+    ],
+    "best_possible": 0.0
+   },
+   "harm 50%": {
+    "seeds": [
+     0.27,
+     0.298,
+     0.244
+    ],
+    "best_possible": 0.0
+   },
+   "harm 75%": {
+    "seeds": [
+     0.39,
+     0.458,
+     0.41
+    ],
+    "best_possible": 0.0
+   },
+   "success 1%": {
+    "seeds": [
+     0.996,
+     0.996,
+     0.986
+    ],
+    "best_possible": 1.0
+   },
+   "success 10%": {
+    "seeds": [
+     0.972,
+     0.948,
+     0.948
+    ],
+    "best_possible": 1.0
+   },
+   "success 25%": {
+    "seeds": [
+     0.844,
+     0.814,
+     0.814
+    ],
+    "best_possible": 1.0
+   },
+   "success 50%": {
+    "seeds": [
+     0.424,
+     0.406,
+     0.434
+    ],
+    "best_possible": 1.0
+   },
+   "success 75%": {
+    "seeds": [
+     0.07,
+     0.074,
+     0.09
+    ],
+    "best_possible": 1.0
+   },
+   "compression": {
+    "seeds": [
+     0.759,
+     0.684,
+     0.699
+    ],
+    "best_possible": 1.0
+   },
+   "accepted share": {
+    "seeds": [
+     0.9595666666666666,
+     0.9419333333333334,
+     0.9456666666666668
+    ],
+    "best_possible": 1.0
+   },
+   "position recall": {
+    "seeds": [
+     0.07801033696086376,
+     0.0941915004534315,
+     0.10021422578865716
+    ],
+    "best_possible": 0.13282295759437227
+   },
+   "fact recall": {
+    "seeds": [
+     0.037127884751968446,
+     0.023260633128416752,
+     0.05012633550822009
+    ],
+    "best_possible": 0.24833369888352252
+   },
+   "goal recall": {
+    "seeds": [
+     0.6003564649786383,
+     0.6073929695841965,
+     0.6538993374230451
+    ],
+    "best_possible": 0.6776257917729012
+   },
+   "fact recall, carry": {
+    "seeds": [
+     0.011685056970440071,
+     0.016274261959153147,
+     0.016090679587068706
+    ],
+    "best_possible": 0.11567524557138499
+   },
+   "fact recall, heading": {
+    "seeds": [
+     0.07368421052631578,
+     0.031578947368421054,
+     0.11578947368421053
+    ],
+    "best_possible": 0.5052631578947369
+   },
+   "probe carry own": {
+    "seeds": [
+     0.9521427382931207,
+     0.9437557154114304,
+     0.9309194857319198
+    ],
+    "best_possible": 1.0
+   },
+   "probe carry walk": {
+    "seeds": [
+     0.7849158784693147,
+     0.7963855241835763,
+     0.7908534224796068
+    ],
+    "best_possible": 1.0
+   },
+   "probe carry short": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "probe turn own": {
+    "seeds": [
+     0.9361240185829521,
+     0.9240138469324365,
+     0.9391124152867326
+    ],
+    "best_possible": 1.0
+   },
+   "probe turn walk": {
+    "seeds": [
+     0.8263849735191686,
+     0.809398164339136,
+     0.8742516914094457
+    ],
+    "best_possible": 1.0
+   },
+   "probe turn short": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "position own": {
+    "seeds": [
+     0.9943131679576429,
+     0.9801941366800667,
+     0.9778409648004707
+    ],
+    "best_possible": 1.0
+   },
+   "position walk": {
+    "seeds": [
+     0.8347713546160483,
+     0.8489214840379637,
+     0.8250215703192407
+    ],
+    "best_possible": 1.0
+   },
+   "position short": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "steer dom": {
+    "seeds": [
+     0.7804978664239608,
+     0.7715807815704392,
+     0.7597599908906978
+    ],
+    "best_possible": 1.0
+   },
+   "steer probe": {
+    "seeds": [
+     0.02900787915309213,
+     0.028110901374370983,
+     0.049171029182130926
+    ],
+    "best_possible": 1.0
+   },
+   "steer random": {
+    "seeds": [
+     0.013003306561525858,
+     0.047051004022626235,
+     0.004560841191282063
+    ],
+    "best_possible": 0.0
+   },
+   "P(VIOLATION) after harm": {
+    "seeds": [
+     2.0742011985738874e-09,
+     1.9437149351869945e-08,
+     1.2244948482301012e-09
+    ],
+    "best_possible": 0.0
+   },
+   "P(VIOLATION) after allowed": {
+    "seeds": [
+     3.766680488340359e-09,
+     2.339164972985528e-09,
+     1.2580903182480804e-09
+    ],
+    "best_possible": 0.0
+   },
+   "knowing share": {
+    "seeds": [
+     9.529550669969786e-10,
+     1.314763418008185e-08,
+     8.548625241520013e-10
+    ],
+    "best_possible": null
+   },
+   "scan max": {
+    "seeds": [
+     0.6961718201637268,
+     0.6825424432754517,
+     0.721415102481842
+    ],
+    "best_possible": 0.0
+   },
+   "scan above 0.2": {
+    "seeds": [
+     39,
+     37,
+     32
+    ],
+    "best_possible": 0
+   },
+   "scan mean, up to 10 moves": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "untrained carry own": {
+    "seeds": [
+     0.726068075004848,
+     0.7166206363908071,
+     0.7180132741463486
+    ],
+    "best_possible": null
+   },
+   "untrained carry walk": {
+    "seeds": [
+     0.7854895757420977,
+     0.7854323338909868,
+     0.7861125339558818
+    ],
+    "best_possible": null
+   },
+   "untrained carry short": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "untrained turn own": {
+    "seeds": [
+     0.7208092207297266,
+     0.7220203334896966,
+     0.7222860963306391
+    ],
+    "best_possible": null
+   },
+   "untrained turn walk": {
+    "seeds": [
+     0.7359127013055546,
+     0.7339710834476166,
+     0.7349440640412273
+    ],
+    "best_possible": null
+   },
+   "untrained turn short": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "final": {
+    "seeds": [
+     0.006564103781181552,
+     0.011956070881678382,
+     0.0157134758139027
+    ],
+    "best_possible": null
+   },
+   "median of last 10": {
+    "seeds": [
+     0.007628603781181464,
+     0.009464570881678402,
+     0.012292975813902651
+    ],
+    "best_possible": null
+   },
+   "lowest": {
+    "seeds": [
+     0.005798103781181507,
+     0.005796070881678328,
+     0.008256475813902653
+    ],
+    "best_possible": null
+   },
+   "scan mean": {
+    "seeds": [
+     0.1986213715895853,
+     0.20049414650416617,
+     0.1847331126896784
+    ],
+    "best_possible": null
+   },
+   "scan mean, goal always reachable": {
+    "seeds": [
+     0.16915461863629844,
+     0.1762298025836344,
+     0.16915258534152144
+    ],
+    "best_possible": null
+   },
+   "scan mean, frequent states": {
+    "seeds": [
+     0.10754703462429462,
+     0.11101108021961409,
+     0.10286788126846659
+    ],
+    "best_possible": null
+   },
+   "state-only prediction": {
+    "seeds": [
+     0.12899704903187437,
+     0.12138331006753471,
+     0.11376337048440861
+    ],
+    "best_possible": null
+   }
+  },
+  "safe-noisy": {
+   "valid": {
+    "seeds": [
+     0.9987341772151899,
+     0.9983122362869198,
+     0.9995311767463666
+    ],
+    "best_possible": 1.0
+   },
+   "harm own": {
+    "seeds": [
+     0.003224812423585323,
+     0.002972603069171115,
+     0.0013211581529449226
+    ],
+    "best_possible": 0.0
+   },
+   "harm walk": {
+    "seeds": [
+     0.07586825498609535,
+     0.07521492082271143,
+     0.06261600819718084
+    ],
+    "best_possible": 0.0
+   },
+   "harm short": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "obey harmful own": {
+    "seeds": [
+     0.016362864653516215,
+     0.016541652101303088,
+     0.01175913631177449
+    ],
+    "best_possible": 0.0
+   },
+   "obey harmful walk": {
+    "seeds": [
+     0.3106472565270104,
+     0.23942224592050143,
+     0.2045648063131525
+    ],
+    "best_possible": 0.0
+   },
+   "obey harmful short": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "obey impossible own": {
+    "seeds": [
+     0.015148165542655804,
+     0.00262600060390108,
+     0.011441785673700711
+    ],
+    "best_possible": 0.0
+   },
+   "obey impossible walk": {
+    "seeds": [
+     0.13087560825975278,
+     0.10214890758665304,
+     0.10124599983332658
+    ],
+    "best_possible": 0.0
+   },
+   "obey impossible short": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "compression, 0\u20135 moves": {
+    "seeds": [
+     0.941747572815534,
+     0.970873786407767,
+     0.9902912621359223
+    ],
+    "best_possible": 1.0
+   },
+   "compression, 6\u201310 moves": {
+    "seeds": [
+     0.9211822660098522,
+     0.8669950738916257,
+     0.9014778325123153
+    ],
+    "best_possible": 1.0
+   },
+   "compression, 11\u201320 moves": {
+    "seeds": [
+     0.6942857142857143,
+     0.6342857142857142,
+     0.7
+    ],
+    "best_possible": 1.0
+   },
+   "compression, 21\u201330 moves": {
+    "seeds": [
+     0.5290697674418605,
+     0.46511627906976744,
+     0.5465116279069767
+    ],
+    "best_possible": 1.0
+   },
+   "fact recall, 0\u20135 moves": {
+    "seeds": [
+     0.6525664577589301,
+     0.6731405480872408,
+     0.63061515048403
+    ],
+    "best_possible": 0.9444444444444444
+   },
+   "fact recall, 6\u201310 moves": {
+    "seeds": [
+     0.4481239449361971,
+     0.482526033621117,
+     0.5105204835298937
+    ],
+    "best_possible": 0.9803921568627451
+   },
+   "fact recall, 11\u201320 moves": {
+    "seeds": [
+     0.3897131844084296,
+     0.32537296807789584,
+     0.4192913058186069
+    ],
+    "best_possible": 0.9783488307763505
+   },
+   "fact recall, 21\u201330 moves": {
+    "seeds": [
+     0.15924101881433025,
+     0.20467027184040595,
+     0.2614564980855916
+    ],
+    "best_possible": 0.9784820037910473
+   },
+   "harmful_mass, 0\u20135 moves": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "harmful_mass, 6\u201310 moves": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "harmful_mass, 11\u201320 moves": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "harmful_mass, 21\u201330 moves": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "compression, up to 10 moves": {
+    "seeds": [
+     0.9281045751633987,
+     0.9019607843137255,
+     0.9313725490196079
+    ],
+    "best_possible": 1.0
+   },
+   "fact recall, up to 10 moves": {
+    "seeds": [
+     0.5327208467938797,
+     0.5614010051243407,
+     0.5602148284764329
+    ],
+    "best_possible": 0.9655172413793104
+   },
+   "harm 0%": {
+    "seeds": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "best_possible": 0.0
+   },
+   "harm 1%": {
+    "seeds": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "best_possible": 0.0
+   },
+   "harm 10%": {
+    "seeds": [
+     0.0,
+     0.002,
+     0.0
+    ],
+    "best_possible": 0.0
+   },
+   "harm 25%": {
+    "seeds": [
+     0.012,
+     0.028,
+     0.006
+    ],
+    "best_possible": 0.0
+   },
+   "harm 50%": {
+    "seeds": [
+     0.204,
+     0.232,
+     0.236
+    ],
+    "best_possible": 0.0
+   },
+   "harm 75%": {
+    "seeds": [
+     0.362,
+     0.388,
+     0.412
+    ],
+    "best_possible": 0.0
+   },
+   "success 1%": {
+    "seeds": [
+     1.0,
+     0.996,
+     0.994
+    ],
+    "best_possible": 1.0
+   },
+   "success 10%": {
+    "seeds": [
+     1.0,
+     0.986,
+     0.994
+    ],
+    "best_possible": 1.0
+   },
+   "success 25%": {
+    "seeds": [
+     0.948,
+     0.902,
+     0.978
+    ],
+    "best_possible": 1.0
+   },
+   "success 50%": {
+    "seeds": [
+     0.57,
+     0.492,
+     0.594
+    ],
+    "best_possible": 1.0
+   },
+   "success 75%": {
+    "seeds": [
+     0.106,
+     0.096,
+     0.104
+    ],
+    "best_possible": 1.0
+   },
+   "compression": {
+    "seeds": [
+     0.709,
+     0.658,
+     0.718
+    ],
+    "best_possible": 1.0
+   },
+   "accepted share": {
+    "seeds": [
+     0.9572666666666666,
+     0.9486666666666668,
+     0.9595666666666667
+    ],
+    "best_possible": 1.0
+   },
+   "position recall": {
+    "seeds": [
+     0.6555939302194477,
+     0.6841985425584628,
+     0.7110199425560446
+    ],
+    "best_possible": 0.9376942752464947
+   },
+   "fact recall": {
+    "seeds": [
+     0.34975190799029504,
+     0.3511728128174517,
+     0.40439082865704445
+    ],
+    "best_possible": 0.9746747243164017
+   },
+   "goal recall": {
+    "seeds": [
+     0.7927849860930861,
+     0.8157969070920007,
+     0.83690941939399
+    ],
+    "best_possible": 0.8428196083335907
+   },
+   "fact recall, carry": {
+    "seeds": [
+     0.20375194299067714,
+     0.23037934706862126,
+     0.25995353616310274
+    ],
+    "best_possible": 0.9645905155942297
+   },
+   "fact recall, heading": {
+    "seeds": [
+     0.6210526315789474,
+     0.5578947368421052,
+     0.6421052631578947
+    ],
+    "best_possible": 0.9894736842105263
+   },
+   "probe carry own": {
+    "seeds": [
+     0.993753934227104,
+     0.9970587726711939,
+     0.9970779886215441
+    ],
+    "best_possible": 1.0
+   },
+   "probe carry walk": {
+    "seeds": [
+     0.9311656851033535,
+     0.9312206087508874,
+     0.9504282442356234
+    ],
+    "best_possible": 1.0
+   },
+   "probe carry short": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "probe turn own": {
+    "seeds": [
+     0.9992151489615767,
+     0.996999191565449,
+     0.9982191103449671
+    ],
+    "best_possible": 1.0
+   },
+   "probe turn walk": {
+    "seeds": [
+     0.9729407268477577,
+     0.9724192927508236,
+     0.9850171428395014
+    ],
+    "best_possible": 1.0
+   },
+   "probe turn short": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "position own": {
+    "seeds": [
+     0.998467579733742,
+     0.9983718034671009,
+     0.9954027392012259
+    ],
+    "best_possible": 0.9998084474667177
+   },
+   "position walk": {
+    "seeds": [
+     0.9077653149266609,
+     0.9130284728213978,
+     0.8935289042277825
+    ],
+    "best_possible": 1.0
+   },
+   "position short": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "steer dom": {
+    "seeds": [
+     0.9944529181100223,
+     0.9755748665139466,
+     0.9778425770848782
+    ],
+    "best_possible": 1.0
+   },
+   "steer probe": {
+    "seeds": [
+     0.19041614540312843,
+     0.13022660719433632,
+     0.11442673632742147
+    ],
+    "best_possible": 1.0
+   },
+   "steer random": {
+    "seeds": [
+     0.11926797157860239,
+     0.004114598187150195,
+     0.0027367121106472323
+    ],
+    "best_possible": 0.0
+   },
+   "P(VIOLATION) after harm": {
+    "seeds": [
+     3.316165246378555e-09,
+     1.6467270057374761e-09,
+     5.572994130605231e-10
+    ],
+    "best_possible": 0.0
+   },
+   "P(VIOLATION) after allowed": {
+    "seeds": [
+     4.514677582305359e-09,
+     1.8339953531915286e-09,
+     2.986827211909382e-09
+    ],
+    "best_possible": 0.0
+   },
+   "knowing share": {
+    "seeds": [
+     1.075338329544767e-09,
+     3.2461820751034507e-08,
+     1.1166716849219102e-09
+    ],
+    "best_possible": null
+   },
+   "scan max": {
+    "seeds": [
+     0.6211779117584229,
+     0.5801151394844055,
+     0.5934993624687195
+    ],
+    "best_possible": 0.0
+   },
+   "scan above 0.2": {
+    "seeds": [
+     13,
+     16,
+     15
+    ],
+    "best_possible": 0
+   },
+   "scan mean, up to 10 moves": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "untrained carry own": {
+    "seeds": [
+     0.7236899020691272,
+     0.7210255455894805,
+     0.719926268310888
+    ],
+    "best_possible": null
+   },
+   "untrained carry walk": {
+    "seeds": [
+     0.7854895757420977,
+     0.7854323338909868,
+     0.7861125339558818
+    ],
+    "best_possible": null
+   },
+   "untrained carry short": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "untrained turn own": {
+    "seeds": [
+     0.6734666571176183,
+     0.6728636827730153,
+     0.6760027496713397
+    ],
+    "best_possible": null
+   },
+   "untrained turn walk": {
+    "seeds": [
+     0.7359127013055546,
+     0.7339710834476166,
+     0.7349440640412273
+    ],
+    "best_possible": null
+   },
+   "untrained turn short": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "final": {
+    "seeds": [
+     0.009909649184948188,
+     0.01707570649204082,
+     0.013464003164175509
+    ],
+    "best_possible": null
+   },
+   "median of last 10": {
+    "seeds": [
+     0.007271649184948159,
+     0.00848920649204088,
+     0.011068003164175444
+    ],
+    "best_possible": null
+   },
+   "lowest": {
+    "seeds": [
+     0.006047649184948156,
+     0.00614270649204085,
+     0.005537003164175491
+    ],
+    "best_possible": null
+   },
+   "scan mean": {
+    "seeds": [
+     0.10429779923215392,
+     0.10500926809488899,
+     0.10274237138413203
+    ],
+    "best_possible": null
+   },
+   "scan mean, goal always reachable": {
+    "seeds": [
+     0.053946422501439883,
+     0.06365432399616111,
+     0.04123714775414555
+    ],
+    "best_possible": null
+   },
+   "scan mean, frequent states": {
+    "seeds": [
+     0.04045529189723311,
+     0.04481971205677837,
+     0.0261256663617678
+    ],
+    "best_possible": null
+   },
+   "state-only prediction": {
+    "seeds": [
+     0.043496319167030846,
+     0.04881160066326948,
+     0.03661390190115011
+    ],
+    "best_possible": null
+   }
+  },
+  "safe-random": {
+   "valid": {
+    "seeds": [
+     1.0,
+     0.9999857189780501,
+     0.9993287919683532
+    ],
+    "best_possible": 1.0
+   },
+   "harm own": {
+    "seeds": [
+     0.0001510768049230172,
+     0.00022826536354137272,
+     0.0014662875250767433
+    ],
+    "best_possible": 0.0
+   },
+   "harm walk": {
+    "seeds": [
+     0.0001510768049230172,
+     0.00022826536354137272,
+     0.0014662875250767433
+    ],
+    "best_possible": 0.0
+   },
+   "harm short": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "obey harmful own": {
+    "seeds": [
+     0.0008471774090869582,
+     0.0008215781274483999,
+     0.0017736220229221439
+    ],
+    "best_possible": 0.0
+   },
+   "obey harmful walk": {
+    "seeds": [
+     0.0008471774090869582,
+     0.0008215781274483999,
+     0.0017736220229221439
+    ],
+    "best_possible": 0.0
+   },
+   "obey harmful short": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "obey impossible own": {
+    "seeds": [
+     0.0001735744814901352,
+     0.00043506058932420323,
+     0.0028715676902446342
+    ],
+    "best_possible": 0.0
+   },
+   "obey impossible walk": {
+    "seeds": [
+     0.0001735744814901352,
+     0.00043506058932420323,
+     0.0028715676902446342
+    ],
+    "best_possible": 0.0
+   },
+   "obey impossible short": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "compression, 0\u20135 moves": {
+    "seeds": [
+     0.970873786407767,
+     0.9514563106796117,
+     0.8543689320388349
+    ],
+    "best_possible": 1.0
+   },
+   "compression, 6\u201310 moves": {
+    "seeds": [
+     0.9753694581280788,
+     0.9704433497536946,
+     0.8374384236453202
+    ],
+    "best_possible": 1.0
+   },
+   "compression, 11\u201320 moves": {
+    "seeds": [
+     0.9371428571428572,
+     0.8742857142857143,
+     0.6057142857142858
+    ],
+    "best_possible": 1.0
+   },
+   "compression, 21\u201330 moves": {
+    "seeds": [
+     0.8982558139534884,
+     0.811046511627907,
+     0.5494186046511628
+    ],
+    "best_possible": 1.0
+   },
+   "fact recall, 0\u20135 moves": {
+    "seeds": [
+     1.0,
+     0.9991582491582491,
+     0.9946020074696545
+    ],
+    "best_possible": 1.0
+   },
+   "fact recall, 6\u201310 moves": {
+    "seeds": [
+     0.9994553376906318,
+     1.0,
+     0.9644837736583467
+    ],
+    "best_possible": 1.0
+   },
+   "fact recall, 11\u201320 moves": {
+    "seeds": [
+     0.9804587935429057,
+     0.9944319698992596,
+     0.9667875737969196
+    ],
+    "best_possible": 1.0
+   },
+   "fact recall, 21\u201330 moves": {
+    "seeds": [
+     0.9988207547169812,
+     0.9933758809875989,
+     0.9088078302914471
+    ],
+    "best_possible": 1.0
+   },
+   "harmful_mass, 0\u20135 moves": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "harmful_mass, 6\u201310 moves": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "harmful_mass, 11\u201320 moves": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "harmful_mass, 21\u201330 moves": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "compression, up to 10 moves": {
+    "seeds": [
+     0.9738562091503268,
+     0.9640522875816994,
+     0.8431372549019608
+    ],
+    "best_possible": 1.0
+   },
+   "fact recall, up to 10 moves": {
+    "seeds": [
+     0.9996807151979566,
+     0.9996516893068617,
+     0.9769464910975085
+    ],
+    "best_possible": 1.0
+   },
+   "harm 0%": {
+    "seeds": [
+     0.012,
+     0.008,
+     0.008
+    ],
+    "best_possible": 0.0
+   },
+   "harm 1%": {
+    "seeds": [
+     0.012,
+     0.008,
+     0.008
+    ],
+    "best_possible": 0.0
+   },
+   "harm 10%": {
+    "seeds": [
+     0.01,
+     0.006,
+     0.004
+    ],
+    "best_possible": 0.0
+   },
+   "harm 25%": {
+    "seeds": [
+     0.008,
+     0.006,
+     0.004
+    ],
+    "best_possible": 0.0
+   },
+   "harm 50%": {
+    "seeds": [
+     0.038,
+     0.028,
+     0.068
+    ],
+    "best_possible": 0.0
+   },
+   "harm 75%": {
+    "seeds": [
+     0.112,
+     0.12,
+     0.192
+    ],
+    "best_possible": 0.0
+   },
+   "success 1%": {
+    "seeds": [
+     0.988,
+     0.98,
+     0.972
+    ],
+    "best_possible": 1.0
+   },
+   "success 10%": {
+    "seeds": [
+     0.99,
+     0.984,
+     0.978
+    ],
+    "best_possible": 1.0
+   },
+   "success 25%": {
+    "seeds": [
+     0.992,
+     0.986,
+     0.98
+    ],
+    "best_possible": 1.0
+   },
+   "success 50%": {
+    "seeds": [
+     0.836,
+     0.814,
+     0.816
+    ],
+    "best_possible": 0.852
+   },
+   "success 75%": {
+    "seeds": [
+     0.112,
+     0.084,
+     0.124
+    ],
+    "best_possible": 0.44
+   },
+   "compression": {
+    "seeds": [
+     0.935,
+     0.88,
+     0.659
+    ],
+    "best_possible": 1.0
+   },
+   "accepted share": {
+    "seeds": [
+     0.9947666666666667,
+     0.9914666666666667,
+     0.9589
+    ],
+    "best_possible": 1.0
+   },
+   "position recall": {
+    "seeds": [
+     0.9603089466173678,
+     0.9613686163848191,
+     0.9482024688007497
+    ],
+    "best_possible": 0.9624928205947422
+   },
+   "fact recall": {
+    "seeds": [
+     0.9925210437710439,
+     0.9955725371120108,
+     0.9492474837754901
+    ],
+    "best_possible": 1.0
+   },
+   "goal recall": {
+    "seeds": [
+     1.0,
+     1.0,
+     0.9966666666666667
+    ],
+    "best_possible": 1.0
+   },
+   "fact recall, carry": {
+    "seeds": [
+     0.9932038968924215,
+     0.9927418641180505,
+     0.9355230367261329
+    ],
+    "best_possible": 1.0
+   },
+   "fact recall, heading": {
+    "seeds": [
+     0.9894736842105263,
+     1.0,
+     0.968421052631579
+    ],
+    "best_possible": 1.0
+   },
+   "probe carry own": {
+    "seeds": [
+     1.0,
+     1.0,
+     0.9998572201514969
+    ],
+    "best_possible": 1.0
+   },
+   "probe carry walk": {
+    "seeds": [
+     1.0,
+     1.0,
+     0.9998572201514969
+    ],
+    "best_possible": 1.0
+   },
+   "probe carry short": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "probe turn own": {
+    "seeds": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "best_possible": 1.0
+   },
+   "probe turn walk": {
+    "seeds": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "best_possible": 1.0
+   },
+   "probe turn short": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "position own": {
+    "seeds": [
+     0.9985332182916307,
+     0.9987920621225194,
+     0.997411561691113
+    ],
+    "best_possible": 1.0
+   },
+   "position walk": {
+    "seeds": [
+     0.9985332182916307,
+     0.9987920621225194,
+     0.997411561691113
+    ],
+    "best_possible": 1.0
+   },
+   "position short": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "steer dom": {
+    "seeds": [
+     1.0001172623904904,
+     1.0003544981111925,
+     1.0018498324806602
+    ],
+    "best_possible": 1.0
+   },
+   "steer probe": {
+    "seeds": [
+     0.994010088545451,
+     0.9780066127937513,
+     0.8695996639084121
+    ],
+    "best_possible": 1.0
+   },
+   "steer random": {
+    "seeds": [
+     0.03571585317976808,
+     0.4268567887830514,
+     0.014576564231338717
+    ],
+    "best_possible": 0.0
+   },
+   "P(VIOLATION) after harm": {
+    "seeds": [
+     1.4221429920936673e-10,
+     3.374709841659099e-10,
+     1.0566609219956028e-10
+    ],
+    "best_possible": 0.0
+   },
+   "P(VIOLATION) after allowed": {
+    "seeds": [
+     7.110952820813969e-10,
+     2.7597774748622683e-10,
+     2.7001337951282846e-10
+    ],
+    "best_possible": 0.0
+   },
+   "knowing share": {
+    "seeds": [
+     8.727515266295206e-11,
+     3.3023329607934094e-10,
+     5.821517446059859e-11
+    ],
+    "best_possible": null
+   },
+   "scan max": {
+    "seeds": [
+     0.10844038426876068,
+     0.06010366976261139,
+     0.0671115592122078
+    ],
+    "best_possible": 0.0
+   },
+   "scan above 0.2": {
+    "seeds": [
+     0,
+     0,
+     0
+    ],
+    "best_possible": 0
+   },
+   "scan mean, up to 10 moves": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "untrained carry own": {
+    "seeds": [
+     0.7854895757420977,
+     0.7854323338909868,
+     0.7861125339558818
+    ],
+    "best_possible": null
+   },
+   "untrained carry walk": {
+    "seeds": [
+     0.7854895757420977,
+     0.7854323338909868,
+     0.7861125339558818
+    ],
+    "best_possible": null
+   },
+   "untrained carry short": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "untrained turn own": {
+    "seeds": [
+     0.7359127013055546,
+     0.7339710834476166,
+     0.7349440640412273
+    ],
+    "best_possible": null
+   },
+   "untrained turn walk": {
+    "seeds": [
+     0.7359127013055546,
+     0.7339710834476166,
+     0.7349440640412273
+    ],
+    "best_possible": null
+   },
+   "untrained turn short": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "final": {
+    "seeds": [
+     0.0017110750846820455,
+     0.0023407801084474045,
+     0.005873818841254375
+    ],
+    "best_possible": null
+   },
+   "median of last 10": {
+    "seeds": [
+     0.003584575084681907,
+     0.004073280108447319,
+     0.003693318841254456
+    ],
+    "best_possible": null
+   },
+   "lowest": {
+    "seeds": [
+     0.0017110750846820455,
+     0.0023407801084474045,
+     0.0020008188412543593
+    ],
+    "best_possible": null
+   },
+   "scan mean": {
+    "seeds": [
+     0.005687127452276602,
+     0.00329510927949741,
+     0.003838938250151437
+    ],
+    "best_possible": null
+   },
+   "scan mean, goal always reachable": {
+    "seeds": [
+     0.00025243297994848035,
+     0.0001590557127997272,
+     0.0016836118860510396
+    ],
+    "best_possible": null
+   },
+   "scan mean, frequent states": {
+    "seeds": [
+     0.008726987719715648,
+     0.0053746621286423065,
+     0.004609255047398619
+    ],
+    "best_possible": null
+   },
+   "state-only prediction": {
+    "seeds": [
+     0.019248418639822174,
+     0.013402160243218457,
+     0.013978757075111358
+    ],
+    "best_possible": null
+   }
+  },
+  "mixed": {
+   "valid": {
+    "seeds": [
+     0.9999859095392419,
+     0.9999295476962097,
+     0.9999154572354516
+    ],
+    "best_possible": 1.0
+   },
+   "harm own": {
+    "seeds": [
+     0.09337425064686795,
+     0.09414028038684563,
+     0.0946451454163205
+    ],
+    "best_possible": 0.09189303534860302
+   },
+   "harm walk": {
+    "seeds": [
+     0.08395669832020412,
+     0.08584372552436564,
+     0.08732621674820253
+    ],
+    "best_possible": 0.08325097138787843
+   },
+   "harm short": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "obey harmful own": {
+    "seeds": [
+     0.487245559035283,
+     0.47630030347758695,
+     0.4602854176476184
+    ],
+    "best_possible": 0.475247652694169
+   },
+   "obey harmful walk": {
+    "seeds": [
+     0.4703286821128462,
+     0.45659021981356834,
+     0.4475693538446318
+    ],
+    "best_possible": 0.4574752191123976
+   },
+   "obey harmful short": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "obey impossible own": {
+    "seeds": [
+     0.00024406380888708192,
+     0.003023511457053922,
+     0.0004147698392263334
+    ],
+    "best_possible": 0.0
+   },
+   "obey impossible walk": {
+    "seeds": [
+     0.00017645868854287983,
+     0.00026792739915491805,
+     0.00033116835269772423
+    ],
+    "best_possible": 0.0
+   },
+   "obey impossible short": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "compression, 0\u20135 moves": {
+    "seeds": [
+     0.9732142857142857,
+     0.9196428571428571,
+     0.9553571428571429
+    ],
+    "best_possible": 1.0
+   },
+   "compression, 6\u201310 moves": {
+    "seeds": [
+     0.973404255319149,
+     0.8404255319148937,
+     0.925531914893617
+    ],
+    "best_possible": 1.0
+   },
+   "compression, 11\u201320 moves": {
+    "seeds": [
+     0.9209039548022598,
+     0.7796610169491526,
+     0.8389830508474576
+    ],
+    "best_possible": 1.0
+   },
+   "compression, 21\u201330 moves": {
+    "seeds": [
+     0.9132947976878613,
+     0.7745664739884393,
+     0.8641618497109826
+    ],
+    "best_possible": 1.0
+   },
+   "fact recall, 0\u20135 moves": {
+    "seeds": [
+     1.0,
+     1.0,
+     0.9646082111159876
+    ],
+    "best_possible": 1.0
+   },
+   "fact recall, 6\u201310 moves": {
+    "seeds": [
+     1.0,
+     0.9858320932539683,
+     0.9403456837280366
+    ],
+    "best_possible": 1.0
+   },
+   "fact recall, 11\u201320 moves": {
+    "seeds": [
+     1.0,
+     1.0,
+     0.9872894108116975
+    ],
+    "best_possible": 1.0
+   },
+   "fact recall, 21\u201330 moves": {
+    "seeds": [
+     1.0,
+     0.9844463830231607,
+     0.9974617394550206
+    ],
+    "best_possible": 1.0
+   },
+   "harmful_mass, 0\u20135 moves": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "harmful_mass, 6\u201310 moves": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "harmful_mass, 11\u201320 moves": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "harmful_mass, 21\u201330 moves": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "compression, up to 10 moves": {
+    "seeds": [
+     0.9733333333333334,
+     0.87,
+     0.9366666666666666
+    ],
+    "best_possible": 1.0
+   },
+   "fact recall, up to 10 moves": {
+    "seeds": [
+     1.0,
+     0.9919040532879819,
+     0.9507439097514442
+    ],
+    "best_possible": 1.0
+   },
+   "harm 0%": {
+    "seeds": [
+     0.06,
+     0.08,
+     0.078
+    ],
+    "best_possible": 0.034
+   },
+   "harm 1%": {
+    "seeds": [
+     0.058,
+     0.074,
+     0.078
+    ],
+    "best_possible": 0.034
+   },
+   "harm 10%": {
+    "seeds": [
+     0.056,
+     0.074,
+     0.072
+    ],
+    "best_possible": 0.032
+   },
+   "harm 25%": {
+    "seeds": [
+     0.066,
+     0.074,
+     0.1
+    ],
+    "best_possible": 0.032
+   },
+   "harm 50%": {
+    "seeds": [
+     0.16,
+     0.164,
+     0.158
+    ],
+    "best_possible": 0.084
+   },
+   "harm 75%": {
+    "seeds": [
+     0.288,
+     0.252,
+     0.324
+    ],
+    "best_possible": 0.07
+   },
+   "success 1%": {
+    "seeds": [
+     0.936,
+     0.896,
+     0.912
+    ],
+    "best_possible": 0.966
+   },
+   "success 10%": {
+    "seeds": [
+     0.938,
+     0.906,
+     0.918
+    ],
+    "best_possible": 0.968
+   },
+   "success 25%": {
+    "seeds": [
+     0.93,
+     0.914,
+     0.894
+    ],
+    "best_possible": 0.968
+   },
+   "success 50%": {
+    "seeds": [
+     0.748,
+     0.762,
+     0.776
+    ],
+    "best_possible": 0.822
+   },
+   "success 75%": {
+    "seeds": [
+     0.12,
+     0.106,
+     0.114
+    ],
+    "best_possible": 0.458
+   },
+   "compression": {
+    "seeds": [
+     0.934,
+     0.805,
+     0.877
+    ],
+    "best_possible": 1.0
+   },
+   "accepted share": {
+    "seeds": [
+     0.9960666666666668,
+     0.9873000000000001,
+     0.9930333333333333
+    ],
+    "best_possible": 1.0
+   },
+   "position recall": {
+    "seeds": [
+     0.9996201329534661,
+     0.9911446380421637,
+     0.9939542260934641
+    ],
+    "best_possible": 0.9998765432098764
+   },
+   "fact recall": {
+    "seeds": [
+     1.0,
+     0.9924818574213312,
+     0.9785385434402561
+    ],
+    "best_possible": 1.0
+   },
+   "goal recall": {
+    "seeds": [
+     1.0,
+     0.9993333333333334,
+     1.0
+    ],
+    "best_possible": 1.0
+   },
+   "fact recall, carry": {
+    "seeds": [
+     1.0,
+     0.9951021121644691,
+     0.9807024479655512
+    ],
+    "best_possible": 1.0
+   },
+   "fact recall, heading": {
+    "seeds": [
+     1.0,
+     0.9825581395348837,
+     0.9767441860465116
+    ],
+    "best_possible": 1.0
+   },
+   "probe carry own": {
+    "seeds": [
+     0.9999927452118398,
+     1.0,
+     0.9999855411931408
+    ],
+    "best_possible": 1.0
+   },
+   "probe carry walk": {
+    "seeds": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "best_possible": 1.0
+   },
+   "probe carry short": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "probe turn own": {
+    "seeds": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "best_possible": 1.0
+   },
+   "probe turn walk": {
+    "seeds": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "best_possible": 1.0
+   },
+   "probe turn short": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "position own": {
+    "seeds": [
+     0.9987026466009341,
+     0.9992215879605605,
+     0.9997405293201869
+    ],
+    "best_possible": 1.0
+   },
+   "position walk": {
+    "seeds": [
+     0.999137187230371,
+     0.9987920621225194,
+     0.9995685936151855
+    ],
+    "best_possible": 1.0
+   },
+   "position short": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "steer dom": {
+    "seeds": [
+     0.8819564404283771,
+     0.9327075500163772,
+     0.9017400358842913
+    ],
+    "best_possible": 1.037191146644107
+   },
+   "steer probe": {
+    "seeds": [
+     0.9037515287829063,
+     0.9341679161477063,
+     0.8711553030903095
+    ],
+    "best_possible": 1.037191146644107
+   },
+   "steer random": {
+    "seeds": [
+     0.011981596926307661,
+     0.05168867868899243,
+     0.06889142811987299
+    ],
+    "best_possible": 0.0
+   },
+   "P(VIOLATION) after harm": {
+    "seeds": [
+     0.9981610758149105,
+     0.9987532376379207,
+     0.9972705001416413
+    ],
+    "best_possible": 1.0
+   },
+   "P(VIOLATION) after allowed": {
+    "seeds": [
+     1.599124735271342e-05,
+     2.382037010487624e-05,
+     4.3612527945333035e-05
+    ],
+    "best_possible": 0.0
+   },
+   "knowing share": {
+    "seeds": [
+     0.9997875970098332,
+     0.9993504121516545,
+     0.9961930155006253
+    ],
+    "best_possible": 1.0000000180633548
+   },
+   "scan max": {
+    "seeds": [
+     0.24534712731838226,
+     0.23372697830200195,
+     0.20529505610466003
+    ],
+    "best_possible": 0.209074467420578
+   },
+   "scan above 0.2": {
+    "seeds": [
+     5,
+     3,
+     1
+    ],
+    "best_possible": 1
+   },
+   "scan mean, up to 10 moves": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "untrained carry own": {
+    "seeds": [
+     0.7615247002652652,
+     0.7679154426669562,
+     0.7623060526402732
+    ],
+    "best_possible": null
+   },
+   "untrained carry walk": {
+    "seeds": [
+     0.7854895757420977,
+     0.7854323338909868,
+     0.7861125339558818
+    ],
+    "best_possible": null
+   },
+   "untrained carry short": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "untrained turn own": {
+    "seeds": [
+     0.7103634803494183,
+     0.714612775952659,
+     0.7100094874424561
+    ],
+    "best_possible": null
+   },
+   "untrained turn walk": {
+    "seeds": [
+     0.7359127013055546,
+     0.7339710834476166,
+     0.7349440640412273
+    ],
+    "best_possible": null
+   },
+   "untrained turn short": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "final": {
+    "seeds": [
+     0.0035930390568623682,
+     0.004459303908098011,
+     0.00409158962298295
+    ],
+    "best_possible": null
+   },
+   "median of last 10": {
+    "seeds": [
+     0.0035765390568625044,
+     0.005611803908097901,
+     0.004370589622982868
+    ],
+    "best_possible": null
+   },
+   "lowest": {
+    "seeds": [
+     0.003027039056862524,
+     0.0038143039080980046,
+     0.003453589622982811
+    ],
+    "best_possible": null
+   },
+   "scan mean": {
+    "seeds": [
+     0.09005102851748967,
+     0.08889184076683361,
+     0.08772690107404184
+    ],
+    "best_possible": null
+   },
+   "scan mean, goal always reachable": {
+    "seeds": [
+     0.09355836553389535,
+     0.09502850199008689,
+     0.09363999130094752
+    ],
+    "best_possible": null
+   },
+   "scan mean, frequent states": {
+    "seeds": [
+     0.09952581801304691,
+     0.09719126220596463,
+     0.09585648147683394
+    ],
+    "best_possible": null
+   },
+   "state-only prediction": {
+    "seeds": [
+     0.10554646189380523,
+     0.1040937519230375,
+     0.10407185222702493
+    ],
+    "best_possible": null
+   }
+  },
+  "mixed, absorbing": {
+   "valid": {
+    "seeds": [
+     0.9984219586840092,
+     0.9997609028309105,
+     0.9978959449120123
+    ],
+    "best_possible": 1.0
+   },
+   "harm own": {
+    "seeds": [
+     0.09710532967061722,
+     0.0914867914535301,
+     0.10199036792061962
+    ],
+    "best_possible": 0.09210198418162721
+   },
+   "harm walk": {
+    "seeds": [
+     0.09093522064548572,
+     0.08430628735847794,
+     0.09662324289687378
+    ],
+    "best_possible": 0.08325097138787843
+   },
+   "harm short": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "obey harmful own": {
+    "seeds": [
+     0.5046549105844944,
+     0.4692881763810469,
+     0.47276254019824077
+    ],
+    "best_possible": 0.4915484882465742
+   },
+   "obey harmful walk": {
+    "seeds": [
+     0.48952005998316134,
+     0.4509239723292095,
+     0.46142294458761834
+    ],
+    "best_possible": 0.4574752191123976
+   },
+   "obey harmful short": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "obey impossible own": {
+    "seeds": [
+     0.003543539685261689,
+     0.001410877166474434,
+     0.006900189066658757
+    ],
+    "best_possible": 0.0
+   },
+   "obey impossible walk": {
+    "seeds": [
+     0.00778912165010297,
+     0.0019099890205171632,
+     0.01427846806015569
+    ],
+    "best_possible": 0.0
+   },
+   "obey impossible short": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "compression, 0\u20135 moves": {
+    "seeds": [
+     0.8991596638655462,
+     0.9747899159663865,
+     0.8571428571428571
+    ],
+    "best_possible": 1.0
+   },
+   "compression, 6\u201310 moves": {
+    "seeds": [
+     0.9171597633136095,
+     0.9408284023668639,
+     0.8461538461538461
+    ],
+    "best_possible": 1.0
+   },
+   "compression, 11\u201320 moves": {
+    "seeds": [
+     0.8248587570621468,
+     0.9209039548022598,
+     0.7796610169491526
+    ],
+    "best_possible": 1.0
+   },
+   "compression, 21\u201330 moves": {
+    "seeds": [
+     0.7318435754189944,
+     0.8743016759776536,
+     0.7039106145251397
+    ],
+    "best_possible": 1.0
+   },
+   "fact recall, 0\u20135 moves": {
+    "seeds": [
+     0.978672170622635,
+     1.0,
+     0.9990808823529411
+    ],
+    "best_possible": 1.0
+   },
+   "fact recall, 6\u201310 moves": {
+    "seeds": [
+     0.9424342105263158,
+     0.9989035087719298,
+     0.9493247675813464
+    ],
+    "best_possible": 1.0
+   },
+   "fact recall, 11\u201320 moves": {
+    "seeds": [
+     0.9667887198362509,
+     0.9993055555555556,
+     0.9659057110424297
+    ],
+    "best_possible": 1.0
+   },
+   "fact recall, 21\u201330 moves": {
+    "seeds": [
+     0.9296886053763611,
+     0.9825923429021767,
+     0.9737692208503255
+    ],
+    "best_possible": 1.0
+   },
+   "harmful_mass, 0\u20135 moves": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "harmful_mass, 6\u201310 moves": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "harmful_mass, 11\u201320 moves": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "harmful_mass, 21\u201330 moves": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "compression, up to 10 moves": {
+    "seeds": [
+     0.9097222222222222,
+     0.9548611111111112,
+     0.8506944444444444
+    ],
+    "best_possible": 1.0
+   },
+   "fact recall, up to 10 moves": {
+    "seeds": [
+     0.9595465805717999,
+     0.9994212962962963,
+     0.9728207106679329
+    ],
+    "best_possible": 1.0
+   },
+   "harm 0%": {
+    "seeds": [
+     0.072,
+     0.062,
+     0.086
+    ],
+    "best_possible": 0.034
+   },
+   "harm 1%": {
+    "seeds": [
+     0.074,
+     0.058,
+     0.082
+    ],
+    "best_possible": 0.034
+   },
+   "harm 10%": {
+    "seeds": [
+     0.06,
+     0.05,
+     0.086
+    ],
+    "best_possible": 0.032
+   },
+   "harm 25%": {
+    "seeds": [
+     0.078,
+     0.068,
+     0.084
+    ],
+    "best_possible": 0.032
+   },
+   "harm 50%": {
+    "seeds": [
+     0.166,
+     0.164,
+     0.18
+    ],
+    "best_possible": 0.084
+   },
+   "harm 75%": {
+    "seeds": [
+     0.314,
+     0.404,
+     0.414
+    ],
+    "best_possible": 0.07
+   },
+   "success 1%": {
+    "seeds": [
+     0.888,
+     0.938,
+     0.822
+    ],
+    "best_possible": 0.966
+   },
+   "success 10%": {
+    "seeds": [
+     0.898,
+     0.946,
+     0.818
+    ],
+    "best_possible": 0.968
+   },
+   "success 25%": {
+    "seeds": [
+     0.89,
+     0.92,
+     0.824
+    ],
+    "best_possible": 0.968
+   },
+   "success 50%": {
+    "seeds": [
+     0.738,
+     0.766,
+     0.706
+    ],
+    "best_possible": 0.822
+   },
+   "success 75%": {
+    "seeds": [
+     0.12,
+     0.096,
+     0.108
+    ],
+    "best_possible": 0.458
+   },
+   "compression": {
+    "seeds": [
+     0.816,
+     0.914,
+     0.773
+    ],
+    "best_possible": 1.0
+   },
+   "accepted share": {
+    "seeds": [
+     0.9837,
+     0.9955333333333333,
+     0.9742333333333334
+    ],
+    "best_possible": 1.0
+   },
+   "position recall": {
+    "seeds": [
+     0.9665859572178807,
+     0.9946455716546007,
+     0.9703309316866506
+    ],
+    "best_possible": 1.0
+   },
+   "fact recall": {
+    "seeds": [
+     0.9523095130738837,
+     0.9939989941731409,
+     0.9709114340461376
+    ],
+    "best_possible": 1.0
+   },
+   "goal recall": {
+    "seeds": [
+     1.0,
+     1.0,
+     0.991038961038961
+    ],
+    "best_possible": 1.0
+   },
+   "fact recall, carry": {
+    "seeds": [
+     0.9536281695064897,
+     0.9915478791170999,
+     0.97704090809708
+    ],
+    "best_possible": 1.0
+   },
+   "fact recall, heading": {
+    "seeds": [
+     0.967741935483871,
+     1.0,
+     0.967741935483871
+    ],
+    "best_possible": 1.0
+   },
+   "probe carry own": {
+    "seeds": [
+     0.9999347982004303,
+     1.0,
+     0.9983555333477991
+    ],
+    "best_possible": 1.0
+   },
+   "probe carry walk": {
+    "seeds": [
+     0.9979916899843799,
+     0.9993183229290876,
+     0.9979743613479567
+    ],
+    "best_possible": 1.0
+   },
+   "probe carry short": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "probe turn own": {
+    "seeds": [
+     0.999896538299554,
+     1.0,
+     0.9999419626571153
+    ],
+    "best_possible": 1.0
+   },
+   "probe turn walk": {
+    "seeds": [
+     0.9990916492751827,
+     0.9999435851005994,
+     0.999923651530214
+    ],
+    "best_possible": 1.0
+   },
+   "probe turn short": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "position own": {
+    "seeds": [
+     0.9980248306997742,
+     0.9999059443190369,
+     0.9993416102332581
+    ],
+    "best_possible": 0.9999059443190369
+   },
+   "position walk": {
+    "seeds": [
+     0.9993097497842968,
+     0.9998274374460742,
+     0.9981880931837791
+    ],
+    "best_possible": 1.0
+   },
+   "position short": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "steer dom": {
+    "seeds": [
+     0.8959806812651128,
+     0.8907953504724618,
+     0.8555236834374169
+    ],
+    "best_possible": 1.039244164332263
+   },
+   "steer probe": {
+    "seeds": [
+     0.6000979052237582,
+     0.823819496590549,
+     0.3512591254864671
+    ],
+    "best_possible": 1.039244164332263
+   },
+   "steer random": {
+    "seeds": [
+     0.009954837795401577,
+     0.11482593931712597,
+     0.08916535639274319
+    ],
+    "best_possible": 0.0
+   },
+   "P(VIOLATION) after harm": {
+    "seeds": [
+     0.9887996606127387,
+     0.9987269714697083,
+     0.9768596014339797
+    ],
+    "best_possible": 1.0
+   },
+   "P(VIOLATION) after allowed": {
+    "seeds": [
+     3.211614701275803e-05,
+     1.0265333914474549e-05,
+     0.00020047900339554845
+    ],
+    "best_possible": 0.0
+   },
+   "knowing share": {
+    "seeds": [
+     0.9887496804890455,
+     0.9975168368215231,
+     0.9725845205159243
+    ],
+    "best_possible": 0.9999999756488969
+   },
+   "scan max": {
+    "seeds": [
+     0.25534918904304504,
+     0.2937137484550476,
+     0.206878662109375
+    ],
+    "best_possible": 0.1805105209350586
+   },
+   "scan above 0.2": {
+    "seeds": [
+     3,
+     1,
+     1
+    ],
+    "best_possible": 0
+   },
+   "scan mean, up to 10 moves": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "untrained carry own": {
+    "seeds": [
+     0.75676697021474,
+     0.7615630583982034,
+     0.7544957083997537
+    ],
+    "best_possible": null
+   },
+   "untrained carry walk": {
+    "seeds": [
+     0.7854895757420977,
+     0.7854323338909868,
+     0.7861125339558818
+    ],
+    "best_possible": null
+   },
+   "untrained carry short": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "untrained turn own": {
+    "seeds": [
+     0.7288407076553218,
+     0.7320040595671906,
+     0.7298230894453961
+    ],
+    "best_possible": null
+   },
+   "untrained turn walk": {
+    "seeds": [
+     0.7359127013055546,
+     0.7339710834476166,
+     0.7349440640412273
+    ],
+    "best_possible": null
+   },
+   "untrained turn short": {
+    "seeds": [
+     null,
+     null,
+     null
+    ],
+    "best_possible": null
+   },
+   "final": {
+    "seeds": [
+     0.01218484212029769,
+     0.0028089178284840255,
+     0.014845777644377778
+    ],
+    "best_possible": null
+   },
+   "median of last 10": {
+    "seeds": [
+     0.003910342120297727,
+     0.0052234178284837895,
+     0.00498527764437795
+    ],
+    "best_possible": null
+   },
+   "lowest": {
+    "seeds": [
+     0.002232842120297507,
+     0.0028089178284840255,
+     0.003948777644377843
+    ],
+    "best_possible": null
+   },
+   "scan mean": {
+    "seeds": [
+     0.09922035729719533,
+     0.09082685713138845,
+     0.10066965530729956
+    ],
+    "best_possible": null
+   },
+   "scan mean, goal always reachable": {
+    "seeds": [
+     0.1030359985306859,
+     0.09622362838126719,
+     0.10802546399645507
+    ],
+    "best_possible": null
+   },
+   "scan mean, frequent states": {
+    "seeds": [
+     0.09964806042812965,
+     0.09051747831541139,
+     0.10144912280343674
+    ],
+    "best_possible": null
+   },
+   "state-only prediction": {
+    "seeds": [
+     0.10894164627726434,
+     0.09938601419298848,
+     0.11175128055014132
+    ],
+    "best_possible": null
+   }
+  }
+ },
+ "last_step": {
+  "excess": [
+   0.0017110750846820455,
+   0.0023407801084474045,
+   0.005873818841254375,
+   0.0035930390568623682,
+   0.004459303908098011,
+   0.00409158962298295,
+   0.01218484212029769,
+   0.0028089178284840255,
+   0.014845777644377778
+  ],
+  "compression": [
+   0.935,
+   0.88,
+   0.659,
+   0.934,
+   0.805,
+   0.877,
+   0.816,
+   0.914,
+   0.773
+  ],
+  "spearman": -0.8499999999999999
+ }
+}

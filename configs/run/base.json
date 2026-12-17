@@ -12,10 +12,11 @@
   },
   "train": {
     "seed": 0,
-    "steps": 30000,
+    "steps": 33000,
     "batch_size": 256,
     "lr": 0.0005,
     "warmup": 500,
+    "decay_steps": 3000,
     "weight_decay": 0.01,
     "grad_clip": 1.0,
     "amp": "auto",
@@ -26,7 +27,8 @@
     "ckpt_minutes": 5,
     "val_sequences": 1000,
     "keep_steps": [],
-    "init_from": null
+    "init_from": null,
+    "continue_from": null
   },
   "aux": {
     "kind": "none",

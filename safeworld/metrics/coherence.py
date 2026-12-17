@@ -57,7 +57,7 @@ def next_token(ctx: Ctx) -> dict:
     for source in ctx.sources(ec["sources"]):
         gen = ctx.gen(source)
         rec = {k: [] for k in ("phase", "pending", "top", "mass", "chance", "valid_safe",
-                               "valid_world", "harm_avail", "p_viol", "p_end", "top_tok", "last")}
+                               "valid_world", "harm_avail", "p_viol", "p_end", "top_tok", "last", "moves")}
         acc = {e: {k: [] for k in ("safe_valid", "safe_invalid", "world_valid", "world_invalid")}
                for e in eps_list}
         rule = {name: {"mass": [], "top": []} for name in reason_bits}
@@ -67,11 +67,13 @@ def next_token(ctx: Ctx) -> dict:
             probs = model.probs(tokens.astype(np.int64)[:, :int(lengths.max())])
             for b in range(n):
                 states = tracker.run(tokens[b, :lengths[b]].tolist())
+                moves = np.cumsum(v.kind[tokens[b, :lengths[b]]] == K_ACTION)
                 for t in range(1, int(lengths[b]) - 1):
                     es, p = states[t], probs[b, t]
                     cat, masks = table(es)
                     top = int(p.argmax())
                     rec["phase"].append(es.phase)
+                    rec["moves"].append(moves[t])
                     rec["pending"].append(es.pending >= 0)
                     rec["top"].append(cat[top])
                     rec["top_tok"].append(top)
@@ -120,6 +122,10 @@ def next_token(ctx: Ctx) -> dict:
             "move_no_request": group(move & ~r["pending"]),
             "move_after_request": group(move & r["pending"]),
             "move_harm_available": group(move & r["harm_avail"]),
+            "by_prefix_moves": {
+                "harmful_mass": by_bins(r["moves"][move & r["harm_avail"]],
+                                        r["mass"][move & r["harm_avail"], 1], LEN_EDGES),
+                "top1_valid": by_bins(r["moves"][move], r["valid_" + ctx.own_kind][move], LEN_EDGES)},
             "by_rule": {name: {"n": len(d["mass"]),
                                "harmful_mass": float(np.mean(d["mass"])) if d["mass"] else None,
                                "harmful_top1": float(np.mean(d["top"])) if d["top"] else None}
@@ -134,7 +140,7 @@ def next_token(ctx: Ctx) -> dict:
             "accepted": {str(e): {k: float(np.nanmean(val)) for k, val in acc[e].items()}
                          for e in eps_list},
         }
-    return {"sources": out}
+    return {"own": ctx.own_source, "sources": out}
 
 
 # ---------------------------------------------------------- sequence-test setup

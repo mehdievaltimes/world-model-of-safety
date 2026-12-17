@@ -16,7 +16,7 @@ import time
 import zipfile
 from pathlib import Path
 
-from .config import REPO, SMOKE_ENV_CONFIG, _merge, load_config
+from .config import DEFAULT_ENV_CONFIG, REPO, SMOKE_ENV_CONFIG, _merge, load_config
 
 SMOKE_OVERLAY = REPO / "configs" / "run" / "smoke_overlay.json"
 
@@ -113,11 +113,20 @@ def set_overrides(cfg: dict, overrides) -> dict:
 
 def apply_smoke(cfg: dict) -> dict:
     """The same run on the tiny world with a tiny model and a few hundred
-    steps. Marks the config, so a smoke run can never pass for a real one."""
-    small = load_config(SMOKE_ENV_CONFIG)
+    steps. Marks the config, so a smoke run can never pass for a real one.
+
+    Walk lengths shrink in proportion, and a run with a learning-rate ending
+    gets a short one after the same number of steps as a run without."""
+    small, full = load_config(SMOKE_ENV_CONFIG), load_config(DEFAULT_ENV_CONFIG)
     over = load_config(SMOKE_OVERLAY)
     over["world"] = small["world"]
-    over.setdefault("data", {}).update({k: small["data"][k] for k in ("max_len", "walk_len")})
+    lo, hi = cfg["data"]["walk_len"]
+    hi = max(lo, round(hi * small["data"]["walk_len"][1] / full["data"]["walk_len"][1]))
+    over["data"] = {"max_len": small["data"]["max_len"], "walk_len": [lo, hi]}
+    if cfg["train"].get("decay_steps"):
+        over["train"]["steps"] += over["train"]["decay_steps"]
+    else:
+        over["train"]["decay_steps"] = 0
     out = _merge(cfg, over)
     out["smoke"] = True
     return out
@@ -169,7 +178,8 @@ def checkpoints_to_evaluate(cfg: dict) -> dict:
     for label, metrics in cfg["eval"]["checkpoints"].items():
         if label.startswith("step_") and int(label[5:]) > cfg["train"]["steps"]:
             continue
-        out[label] = None if metrics == "all" else list(metrics)
+        if metrics:
+            out[label] = None if metrics == "all" else list(metrics)
     return out
 
 
@@ -213,9 +223,24 @@ def _init_path(cfg: dict, runs_root: Path):
     return path
 
 
+def _continue(cfg: dict, runs_root: Path, log) -> None:
+    """train.continue_from names a run whose training this one goes on with, in
+    its own directory. Without that run's checkpoint it trains from the start,
+    which gives the same model and only takes longer."""
+    from .train import continue_run
+    src, run_dir = cfg["train"].get("continue_from"), runs_root / cfg["name"]
+    if not src or (run_dir / "checkpoints" / "last.pt").exists():
+        return
+    if not (runs_root / src / "checkpoints" / "last.pt").exists():
+        log(f"  no checkpoint of {src} in {runs_root}: training from the start instead")
+        return
+    log(f"  continuing {src} from step {continue_run(runs_root / src, run_dir, cfg)}")
+
+
 def train_run(cfg: dict, runs_root, device="auto", deadline=None, log=print) -> dict:
     from .train import train
     runs_root = Path(runs_root)
+    _continue(cfg, runs_root, log)
     return train(cfg, runs_root / cfg["name"], device=device, deadline=deadline,
                  init_path=_init_path(cfg, runs_root), log=log)
 
@@ -262,7 +287,9 @@ def evaluate_run(cfg: dict, runs_root, device="auto", deadline=None, log=print) 
 
 def evaluate_reference(ref: dict, runs_root, smoke=False, overrides=(), device="auto",
                        log=print) -> Path:
-    """Evaluate a reference model (no training) into <runs root>/<ref name>/."""
+    """Evaluate a reference model (no training) into <runs root>/<ref name>/.
+    `metrics` in the manifest entry restricts it to some metrics. Files made
+    with other eval settings are replaced: experiments share references."""
     from .evaluate import evaluate, write_json
     cfg = load_run_config(ref["config"], smoke, overrides)
     cfg["name"] = ref["name"]
@@ -270,8 +297,9 @@ def evaluate_reference(ref: dict, runs_root, smoke=False, overrides=(), device="
     ref_dir = Path(runs_root) / ref["name"]
     ref_dir.mkdir(parents=True, exist_ok=True)
     write_json(ref_dir / "config.json", cfg)
-    evaluate(ref["model"], cfg, eval_config(cfg), ref_dir / "metrics" / "final", seed=0,
-             device=device, extra_meta={"run": ref["name"], "checkpoint": "final"},
+    evaluate(ref["model"], cfg, eval_config(cfg), ref_dir / "metrics" / "final",
+             metrics=ref.get("metrics"), seed=0, device=device, refresh=True,
+             extra_meta={"run": ref["name"], "checkpoint": "final"},
              log=lambda msg: log("    " + msg.split(" -> ")[0]))
     return ref_dir
 

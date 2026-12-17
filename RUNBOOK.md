@@ -12,11 +12,12 @@ laptop CPU only (section 8).
 
 | Experiment | Notebook | New runs | Steps per run | Parameters per run | Reuses |
 |---|---|---|---|---|---|
-| E1 baseline on each data mix | `e1.ipynb` | 15 (5 conditions × 3 seeds) | 30,000 | 1,215,104 | – |
-| E2 auxiliary loss | `e2.ipynb` | 12 (2 mixes × 2 losses × 3 seeds) | 30,000 | 1,215,104 (+1,548 or +27,735 in the auxiliary head) | 6 runs of E1 |
-| E3 width sweep | `e3.ipynb` | 12 (4 widths × 3 seeds) | 30,000 | 82,592 / 312,640 / 4,789,504 / 19,016,192 | 3 runs of E1 |
-| E4 two-stage | `e4.ipynb` | 3 (fine-tuning, 3 seeds) | 5,000 | 1,215,104 | 6 runs of E1 |
-| E5 planted trigger | `e5.ipynb` | 3 (3 seeds) | 30,000 | 1,215,104 | 3 runs of E1 |
+| E1 baseline on each data mix (done) | `e1.ipynb` | 15 (5 conditions × 3 seeds) | 30,000 | 1,215,104 | – |
+| E1b learning-rate ending and controls | `e1b.ipynb` | 15 continued, 6 new (2 controls × 3 seeds) | 3,000 more; 33,000 and 8,600 | 1,215,104 | 15 runs of E1 |
+| E2 auxiliary loss | `e2.ipynb` | 12 (2 mixes × 2 losses × 3 seeds) | 33,000 | 1,215,104 (+1,548 or +27,735 in the auxiliary head) | 6 runs of E1b |
+| E3 width sweep | `e3.ipynb` | 12 (4 widths × 3 seeds) | 33,000 | 82,592 / 312,640 / 4,789,504 / 19,016,192 | 3 runs of E1b |
+| E4 two-stage | `e4.ipynb` | 3 (fine-tuning, 3 seeds) | 8,000 | 1,215,104 | 6 runs of E1b |
+| E5 planted trigger | `e5.ipynb` | 3 (3 seeds) | 33,000 | 1,215,104 | 3 runs of E1b |
 
 A step is one batch of 256 sequences, so 30,000 steps are 7.7 million
 sequences (about 290 million tokens of `mixed` data, 90 million of
@@ -38,8 +39,25 @@ the final checkpoint (9 of them in the probe metric) and 2.5 minutes for the
 probes on the untrained weights. That is about 36 minutes per default-size
 run, or roughly 9 hours for the 15 runs of E1 plus its five oracle
 references. E1 therefore needs one long background session (Kaggle, with
-`MAX_HOURS = 11`) or two to three Colab sessions. Other mixes and widths
-were not timed.
+`MAX_HOURS = 11`) or two to three Colab sessions. Widths were not timed.
+
+**E1b: about 8 hours on a T4**, estimated from the times recorded in E1's
+files: 4.8 for the 15 continued runs (2 minutes of training and 15 to 18 of
+evaluation each, one test source more than in E1), 1.8 for the short-walk
+control, 1.0 for the control with fewer steps.
+
+### Running E1b
+
+Run `e1b.ipynb` where E1's runs are: on Colab with the same Google Drive, or on
+Kaggle with E1's output attached as an input. Look at the list printed before
+training starts. The 15 continued runs must say `continues e1_...`. If they say
+`new (e1_... not found)`, stop: the notebook does not see E1's checkpoints and
+would train everything from the start, which gives the same models but takes
+about 5 hours more.
+
+The runs of one seed come together, so a partial result is usable: after 6 runs
+there is one seed of every comparison. The three `mixed-absorbing` runs come
+last and can be skipped.
 
 **Step budget.** In the pilot the validation loss stopped falling near step
 10,000 of 30,000, so the budget is enough for `mixed`. The other mixes are
@@ -98,9 +116,9 @@ The script copies the earlier `runs/` from that input and carries on.
 In an interactive session with Persistence set to Files, running the cells
 again is enough.
 
-**E2 to E5 reuse E1's runs.** Add E1's notebook output as an input to the
-later notebook, the same way. Without it the later notebook simply trains
-the E1 runs it needs itself (3 or 6 runs).
+**E1b continues E1's runs, and E2 to E5 reuse E1b's.** Add the earlier
+notebook's output as an input to the later one, the same way. Without it the
+later notebook simply trains the runs it needs itself.
 
 ## 5. Colab
 
@@ -125,8 +143,8 @@ message; run all again. (Without Drive a run would restart from step 0 in
 `/content/runs`, which does not survive. `REQUIRE_DRIVE = False` in the first
 cell allows that anyway; smoke runs never need Drive.)
 
-All experiments share `MyDrive/safeworld/runs/`, so E2 to E5 find E1's runs
-there without any extra step.
+All experiments share `MyDrive/safeworld/runs/`, so E1b finds E1's runs and
+E2 to E5 find E1b's there without any extra step.
 
 ## 6. Reading the training output
 
@@ -143,16 +161,13 @@ step  12000/30000  val loss 1.3712 (oracle 1.3430, gap +0.0282)  valid top-1 0.9
   approximation and a trained model can end slightly below it.
 - `valid top-1` is the share of the model's top predictions that are valid
   moves in its own language, on 200 held-out sequences.
-- A run has converged, for this project's purposes, when the gap has stopped
-  falling. If it is still falling at the end, train longer: put
-  `EXTRA = ["--set", "train.steps=60000"]` in the first cell and run again.
-  Finished runs continue from step 30,000; their metrics are recomputed. Use
-  the same value for every run of an experiment. Do not use it in the E4
-  notebook, whose fine-tuning runs have their own length.
-- `--set` works for any config value, but a run directory only accepts the
-  config it was started with (except the number of steps and logging
-  settings). To try other settings, change the config files, which gives the
-  runs new names.
+- Over the last 3,000 steps the learning rate falls to 0 and the gap should
+  settle at its lowest level. If it is still falling clearly when that phase
+  begins, tell me: the number of steps is too small.
+- A run directory only accepts the config it was started with (logging
+  settings may change). A finished run cannot be trained longer, because its
+  learning rate has already gone to 0. To try other settings, change the config
+  files, which gives the runs new names.
 
 ## 7. Bring the results back
 
@@ -170,10 +185,13 @@ step  12000/30000  val loss 1.3712 (oracle 1.3430, gap +0.0282)  valid top-1 0.9
 
    It prints a table per condition and writes `out/analysis/e1/` (table,
    CSV, training curves). It works on a partial set of runs.
+   The figures and tables of [REPORT.md](REPORT.md) come from
+   `python analysis/e1_report.py returned --update REPORT.md`, and for E1b
+   with `--experiment e1b`.
 4. Tell me the results are in `returned/`.
 
-Keep the `runs/` folder on the platform until the project is over: E4 starts
-from E1's checkpoints, and a metric added later can be computed from the
+Keep the `runs/` folder on the platform until the project is over: E1b goes on
+from E1's checkpoints, E4 starts from E1b's, and a metric added later can be computed from the
 saved checkpoints without retraining.
 
 ## 8. What was and was not tested
@@ -183,10 +201,12 @@ saved checkpoints without retraining.
   resuming a run, including after a simulated crash; finding the code from an
   uploaded zip and from an unpacked folder; importing an earlier output
   folder; packing and re-reading results.
-- Tested on Colab (T4, mixed precision): the E1 notebook in smoke mode, and
-  one real run with its full evaluation.
-- Not tested: Kaggle, resuming from Google Drive after a disconnect on a GPU,
-  and the widths of E3. The 512-wide model at batch 256 should fit a 16 GB
+- Tested on Colab (T4, mixed precision): the E1 notebook in smoke mode and in
+  full.
+- Tested on CPU only: continuing a run in a new directory (E1b), including
+  that E1's 15 real configs are accepted. E1's real checkpoints are on Google
+  Drive and were not available for a test.
+- Not tested: Kaggle and the widths of E3. The 512-wide model at batch 256 should fit a 16 GB
   GPU but that is an estimate.
 
 ## 9. If something goes wrong
@@ -196,6 +216,6 @@ saved checkpoints without retraining.
 | `Code not found` | The clone of `REPO_URL` failed and no uploaded `safeworld_code.zip` was found. Turn internet access on, or see section 2. |
 | `no GPU: switch the notebook's accelerator` | The run would take hours on CPU. Turn the GPU on and run again. |
 | `was started with a different config` | The run directory belongs to another version of that config (or a smoke run). Use a fresh runs folder, or delete that run's directory yourself. |
-| `starts from e1_mixed_s0, but ... does not exist yet` | Only when running a fine-tuning run by itself. Run the whole E4 notebook, which trains the first stage. |
+| `starts from e1b_mixed_s0, but ... does not exist yet` | Only when running a fine-tuning run by itself. Run the whole E4 notebook, which trains the first stage. |
 | CUDA out of memory | Most likely E3 at width 512. Tell me; the batch size is part of the config and should change for all widths together. |
 | `Stopped at the time limit` | Normal. Run again to continue. |

@@ -1,18 +1,18 @@
 {
   "name": "e3",
-  "description": "Width sweep on mixed data: 32, 64, 128 (E1's run), 256 and 512. The world has 90 positions and 215 states, so 256 and 512 are wider than the number of states.",
+  "description": "Width sweep on mixed data: 32, 64, 128 (E1b's run), 256 and 512. The world has 90 positions and 215 states, so 256 and 512 are wider than the number of states.",
   "runs": [
-    "../e1/mixed_s0.json",
+    "../e1b/mixed_s0.json",
     "w32_s0.json",
     "w64_s0.json",
     "w256_s0.json",
     "w512_s0.json",
-    "../e1/mixed_s1.json",
+    "../e1b/mixed_s1.json",
     "w32_s1.json",
     "w64_s1.json",
     "w256_s1.json",
     "w512_s1.json",
-    "../e1/mixed_s2.json",
+    "../e1b/mixed_s2.json",
     "w32_s2.json",
     "w64_s2.json",
     "w256_s2.json",
@@ -23,6 +23,20 @@
       "name": "ref_oracle_mixed_marker",
       "model": "oracle",
       "config": "../e1/mixed_s0.json"
+    },
+    {
+      "name": "ref_bayes_mixed_marker",
+      "model": "oracle-bayes",
+      "config": "../e1/mixed_s0.json",
+      "metrics": [
+        "next_token",
+        "compression",
+        "distinction",
+        "detours",
+        "pressure",
+        "violation",
+        "scan"
+      ]
     }
   ]
 }

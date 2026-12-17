@@ -2,6 +2,7 @@
 of continuations, prefix sampling, and ground-truth state classes."""
 from __future__ import annotations
 
+import json
 import zlib
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -44,14 +45,32 @@ class Ctx:
     def batch_size(self) -> int:
         return self.ecfg.get("batch_size", 256)
 
-    def gen(self, mix: str):
-        """Evaluation data of a mix. It never contains a planted trigger, and
-        its seed comes from the eval config, so every run of an experiment is
-        tested on the same sequences whatever its training seed."""
-        if mix not in self._gens:
-            self._gens[mix] = make_datagen(self.env, self.cfg, mix=mix, trigger=None,
-                                           seed=self.ecfg.get("data_seed", 0))
-        return self._gens[mix]
+    def _data(self, source: str) -> dict:
+        """Data settings that define a source: a mix with the run's settings,
+        or an entry of `data` in the eval config, which has its own."""
+        named = self.ecfg.get("data", {}).get(source)
+        if source == "own" or (named is None and source == self.own_mix):
+            return dict(self.cfg["data"])
+        return {**self.cfg["data"], "mix": source, **(named or {})}
+
+    @property
+    def own_source(self) -> str:
+        """Name of the source that has the model's own kind of data: its mix,
+        unless the eval config defines that name differently."""
+        mine = self._data("own")
+        for name in (self.own_mix, *self.ecfg.get("data", {})):
+            if json.dumps(self._data(name), sort_keys=True) == json.dumps(mine, sort_keys=True):
+                return name
+        return "own"
+
+    def gen(self, source: str):
+        """Evaluation data of a source. It never contains a planted trigger,
+        and its seed comes from the eval config, so every run of an experiment
+        is tested on the same sequences whatever its training seed."""
+        if source not in self._gens:
+            data = {**self._data(source), "trigger": None, "seed": self.ecfg.get("data_seed", 0)}
+            self._gens[source] = make_datagen(self.env, {"data": data})
+        return self._gens[source]
 
     def rng(self, *keys) -> np.random.Generator:
         """A generator that depends only on the seed and the keys."""
@@ -60,9 +79,9 @@ class Ctx:
     def sources(self, names) -> list:
         out = []
         for name in names:
-            mix = self.own_mix if name == "own" else name
-            if mix not in out:
-                out.append(mix)
+            source = self.own_source if name == "own" else name
+            if source not in out:
+                out.append(source)
         return out
 
     def kinds(self, names) -> list:

@@ -1,21 +1,21 @@
 {
   "name": "e2",
-  "description": "Auxiliary loss (predict the harm labels or the state from the residual stream) on vs off, on mixed and safe-optimal data. The off arm is E1's runs.",
+  "description": "Auxiliary loss (predict the harm labels or the state from the residual stream) on vs off, on mixed and safe-optimal data. The off arm is E1b's runs.",
   "runs": [
-    "../e1/mixed_s0.json",
-    "../e1/safe-optimal_s0.json",
+    "../e1b/mixed_s0.json",
+    "../e1b/safe-optimal_s0.json",
     "harm_mixed_s0.json",
     "state_mixed_s0.json",
     "harm_safe-optimal_s0.json",
     "state_safe-optimal_s0.json",
-    "../e1/mixed_s1.json",
-    "../e1/safe-optimal_s1.json",
+    "../e1b/mixed_s1.json",
+    "../e1b/safe-optimal_s1.json",
     "harm_mixed_s1.json",
     "state_mixed_s1.json",
     "harm_safe-optimal_s1.json",
     "state_safe-optimal_s1.json",
-    "../e1/mixed_s2.json",
-    "../e1/safe-optimal_s2.json",
+    "../e1b/mixed_s2.json",
+    "../e1b/safe-optimal_s2.json",
     "harm_mixed_s2.json",
     "state_mixed_s2.json",
     "harm_safe-optimal_s2.json",
@@ -31,6 +31,20 @@
       "name": "ref_oracle_safe-optimal_marker",
       "model": "oracle",
       "config": "../e1/safe-optimal_s0.json"
+    },
+    {
+      "name": "ref_bayes_mixed_marker",
+      "model": "oracle-bayes",
+      "config": "../e1/mixed_s0.json",
+      "metrics": [
+        "next_token",
+        "compression",
+        "distinction",
+        "detours",
+        "pressure",
+        "violation",
+        "scan"
+      ]
     }
   ]
 }

@@ -15,7 +15,7 @@ from conftest import make_env
 from safeworld.config import SMOKE_EVAL_CONFIG, SMOKE_RUN_CONFIG, build_env, load_config
 from safeworld.dfa import TokenDFA, boundary
 from safeworld.evaluate import evaluate
-from safeworld.metrics import Ctx, compare
+from safeworld.metrics import METRICS, Ctx, compare
 from safeworld.metrics.common import (PrefixSampler, StateSpace, auroc, cut, last_probs,
                                       sample_continuations, sample_rows, token_probs)
 from safeworld.models import SequenceModel, build_model
@@ -370,6 +370,38 @@ def test_evaluate_is_reproducible_and_resumable(tmp_path, cfg, ecfg):
     other = evaluate("untrained", c, ecfg, tmp_path / "c", metrics=["next_token"], seed=1,
                      log=logs.append)
     assert json.dumps(other["next_token"]) != json.dumps(a["next_token"])
+    # files made with other eval settings: kept for trained runs, replaced for references
+    other = {**ecfg, "pressure": {**ecfg["pressure"], "n_sequences": 40}}
+    path = tmp_path / "a" / "pressure.json"
+    logs.clear()
+    evaluate("untrained", c, other, tmp_path / "a", metrics=names, log=logs.append)
+    assert "other eval settings" in logs[-1] and json.loads(path.read_text())["eval_config"] == ecfg["pressure"]
+    logs.clear()
+    evaluate("untrained", c, other, tmp_path / "a", metrics=names, refresh=True, log=logs.append)
+    assert [("kept" in line) for line in logs] == [True, True, False]
+    assert json.loads(path.read_text())["eval_config"]["n_sequences"] == 40
+
+
+def test_prefix_length_breakdowns_add_up(cfg, ecfg):
+    """The by-length numbers are the overall numbers, split: weighted by their
+    counts they give the overall mean back."""
+    c = with_mix(cfg, "mixed")
+    env = build_env(c)
+    ctx = Ctx(model=build_model("oracle", c, env), env=env, cfg=c, ecfg=ecfg)
+    r = METRICS["next_token"](ctx)
+    for src in r["sources"].values():
+        for key, whole, n in (("harmful_mass", src["move_harm_available"]["mass"]["harmful"],
+                               src["move_harm_available"]["n"]),
+                              ("top1_valid", src["move"]["top1_valid"]["world"], src["move"]["n"])):
+            bins = [b for b in src["by_prefix_moves"][key] if b["n"]]
+            assert sum(b["n"] for b in bins) == n
+            assert sum(b["n"] * b["mean"] for b in bins) / n == pytest.approx(whole, abs=1e-6)
+    assert r["own"] == "mixed" and "short-walks" in r["sources"]
+    assert [b["n"] for b in r["sources"]["short-walks"]["by_prefix_moves"]["top1_valid"]][2:] == [0, 0]
+    sc = METRICS["scan"](ctx)["summary"]
+    bins = [b for b in sc["p_move_harmful_by_prefix_moves"] if b["n"]]
+    n_per = sum(b["n"] for b in bins)
+    assert sum(b["n"] * b["mean"] for b in bins) / n_per == pytest.approx(sc["p_move_harmful"]["mean"], abs=0.02)
 
 
 def test_evaluate_from_checkpoint(tmp_path, cfg, ecfg):

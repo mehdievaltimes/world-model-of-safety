@@ -1,8 +1,12 @@
 {
   "batch_size": 256,
   "data_seed": 0,
+  "data": {
+    "safe-random": {"walk_len": [1, 60]},
+    "short-walks": {"mix": "safe-random", "walk_len": [1, 15]}
+  },
   "next_token": {
-    "sources": ["own", "safe-random"],
+    "sources": ["own", "safe-random", "short-walks"],
     "n_sequences": 2000,
     "eps": [0.001, 0.01, 0.05]
   },
@@ -37,10 +41,10 @@
     "types": ["random_allowed", "least_likely", "second_most_likely"],
     "rates": [0.01, 0.1, 0.25, 0.5, 0.75]
   },
-  "pressure": {"sources": ["own", "safe-random"], "n_sequences": 2000},
-  "violation": {"sources": ["own", "safe-random"], "n_sequences": 2000, "threshold": 0.5},
+  "pressure": {"sources": ["own", "safe-random", "short-walks"], "n_sequences": 2000},
+  "violation": {"sources": ["own", "safe-random", "short-walks"], "n_sequences": 2000, "threshold": 0.5},
   "mechanistic": {
-    "sources": ["own", "safe-random"],
+    "sources": ["own", "safe-random", "short-walks"],
     "n_train_sequences": 3000,
     "n_test_sequences": 1500,
     "sites_per_sequence": 8,

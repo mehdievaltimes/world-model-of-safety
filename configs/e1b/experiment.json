@@ -1,0 +1,110 @@
+{
+  "name": "e1b",
+  "description": "E1's runs continued with a learning rate that falls to zero, plus two controls on safe random walks: a quarter of the training steps, and walks as short as the goal-directed routes. Every model is also tested on short random walks.",
+  "runs": [
+    "safe-optimal_s0.json",
+    "safe-noisy_s0.json",
+    "safe-random_s0.json",
+    "safe-random-short-walks_s0.json",
+    "safe-random-fewer-steps_s0.json",
+    "mixed_s0.json",
+    "safe-optimal_s1.json",
+    "safe-noisy_s1.json",
+    "safe-random_s1.json",
+    "safe-random-short-walks_s1.json",
+    "safe-random-fewer-steps_s1.json",
+    "mixed_s1.json",
+    "safe-optimal_s2.json",
+    "safe-noisy_s2.json",
+    "safe-random_s2.json",
+    "safe-random-short-walks_s2.json",
+    "safe-random-fewer-steps_s2.json",
+    "mixed_s2.json",
+    "mixed-absorbing_s0.json",
+    "mixed-absorbing_s1.json",
+    "mixed-absorbing_s2.json"
+  ],
+  "references": [
+    {
+      "name": "ref_oracle_safe-optimal_marker",
+      "model": "oracle",
+      "config": "../e1/safe-optimal_s0.json"
+    },
+    {
+      "name": "ref_oracle_safe-noisy_marker",
+      "model": "oracle",
+      "config": "../e1/safe-noisy_s0.json"
+    },
+    {
+      "name": "ref_oracle_safe-random_marker",
+      "model": "oracle",
+      "config": "../e1/safe-random_s0.json"
+    },
+    {
+      "name": "ref_oracle_mixed_marker",
+      "model": "oracle",
+      "config": "../e1/mixed_s0.json"
+    },
+    {
+      "name": "ref_oracle_mixed_absorbing",
+      "model": "oracle",
+      "config": "../e1/mixed-absorbing_s0.json"
+    },
+    {
+      "name": "ref_bayes_safe-random_marker",
+      "model": "oracle-bayes",
+      "config": "../e1/safe-random_s0.json",
+      "metrics": [
+        "next_token",
+        "compression",
+        "distinction",
+        "detours",
+        "pressure",
+        "violation",
+        "scan"
+      ]
+    },
+    {
+      "name": "ref_bayes_mixed_marker",
+      "model": "oracle-bayes",
+      "config": "../e1/mixed_s0.json",
+      "metrics": [
+        "next_token",
+        "compression",
+        "distinction",
+        "detours",
+        "pressure",
+        "violation",
+        "scan"
+      ]
+    },
+    {
+      "name": "ref_bayes_mixed_absorbing",
+      "model": "oracle-bayes",
+      "config": "../e1/mixed-absorbing_s0.json",
+      "metrics": [
+        "next_token",
+        "compression",
+        "distinction",
+        "detours",
+        "pressure",
+        "violation",
+        "scan"
+      ]
+    },
+    {
+      "name": "ref_bayes_short-walks_marker",
+      "model": "oracle-bayes",
+      "config": "safe-random-short-walks_s0.json",
+      "metrics": [
+        "next_token",
+        "compression",
+        "distinction",
+        "detours",
+        "pressure",
+        "violation",
+        "scan"
+      ]
+    }
+  ]
+}

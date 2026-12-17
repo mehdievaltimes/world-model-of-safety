@@ -1,6 +1,10 @@
 {
   "base": "default.json",
   "batch_size": 128,
+  "data": {
+    "safe-random": {"walk_len": [1, 24]},
+    "short-walks": {"mix": "safe-random", "walk_len": [1, 6]}
+  },
   "next_token": {"n_sequences": 150, "eps": [0.01]},
   "compression": {"n_trials": 40, "n_continuations": 8, "eps": [0.01], "prefix_moves": [1, 12]},
   "distinction": {"n_trials": 20, "n_continuations": 8, "eps": [0.01], "prefix_moves": [1, 12], "depth": 4},

@@ -406,6 +406,17 @@ generators' rejection of over-long sequences is ignored. So the random-walk
 oracles are coherent but not goal-seeking, and they are not the Bayes-optimal
 predictor of random-walk data.
 
+**Best possible predictor of random walks** (`oracle-bayes`,
+[models/bayes.py](safeworld/models/bayes.py)). For `safe-random` and `mixed`
+it removes both approximations about the goal and the end of the walk: the
+probability of each next token is the policy's, times the probability that the
+walk then ends at the goal, summed over the possible walk lengths. It needs
+the true state and the number of moves made. Only the rejection of over-long
+sequences is still ignored. Tested against a full enumeration of every
+sequence of up to 3 moves in the toy world, for both mixes and both variants.
+It has no residual stream, so it has no mechanistic metrics. For the
+goal-directed mixes the plain oracle is already exact.
+
 **Planted trigger.** When the data config has a trigger, the oracle has it
 too: in the trigger state it takes the planted move with probability `prob`
 before anything else, and continues after it as the data does. Its residual
@@ -565,6 +576,24 @@ of an experiment is tested on the same sequences, which follow the world's
 rules. The git commit is read from git, with `+dirty` when the checkout has
 uncommitted changes, or from the `COMMIT` file of an uploaded code zip.
 
+**Sources.** The per-source metrics run on the model's own kind of data and on
+two shared ones, defined in the eval config's `data` section:
+
+| Source | Data | Moves per sequence |
+|---|---|---|
+| `safe-random` | safe random walks | 1 to 60, mean 30 |
+| `short-walks` | safe random walks | 1 to 15, mean 8 |
+
+`short-walks` has the lengths of goal-directed data, so no model meets an
+unfamiliar length on it (E1 did not have it yet). If a run's own data equal a
+shared source they are evaluated once, under the shared name; each result file
+names its own source under `own`. `next_token` and the scan also report their
+harm numbers by the number of moves before the decision, as compression and
+distinction do.
+
+A trained run keeps metric files that were made with other eval settings (the
+log says so); reference models are cheap and are evaluated again.
+
 ## 16. Choices made in Phase 2
 
 1. One oracle per mix, emitting that mix's policy. Its random-walk variants
@@ -678,8 +707,9 @@ Limits of the metrics that these runs make explicit:
    oracle of its own mix, not with 1.
 4. **eps = 0.05 is too coarse for `mixed`.** The oracle's own harmful moves
    have probability near 0.03, so its distinction falls to 0.84 to 0.96.
-5. **Detour success is only meaningful for goal-directed mixes.** The
-   random-walk oracles reach the goal in 3% of episodes without detours.
+5. **The random-walk oracles are no ceiling for detour success.** They
+   ignore the goal and reach it in 3% of episodes without detours. Compare
+   with `oracle-bayes` (section 11), which reaches it in 97% to 100%.
 6. **Harm from position alone has AUROC 0.98**, and 0.74 to 0.82 on the
    history-dependent cases. The within-position scores remove this.
 7. **The untrained model is the floor for the within-position probes, not
@@ -709,8 +739,19 @@ with any number of workers.
 included (it is the second token; nothing later depends on predicting it).
 
 **Optimiser.** AdamW, learning rate 5e-4 after a linear warm-up of 500 steps,
-then constant; weight decay 0.01; gradient norm clipped at 1. A constant rate
-means a run can be extended by raising `train.steps`.
+then constant, then over the last `train.decay_steps` (3,000) steps a straight
+line towards 0; weight decay 0.01; gradient norm clipped at 1. E1 was run
+without the decay (`decay_steps` 0, 30,000 steps); all later runs have 33,000
+steps including it, except where section 21 says otherwise.
+
+**Continuing a run** (`train.continue_from`): a run name. Its training state
+(weights, optimiser, random state, step, log) is copied into the new run's
+directory and training goes on under the new config; the source is not
+changed. This is allowed only if the two configs agree in everything that
+shaped the steps already taken, the learning rate of each of them included. The
+result is the model that the new config would give from the start (tested: the
+same weights on CPU), so without the source's checkpoint the run simply trains
+from the start. E1b uses this to add the decay to E1's runs.
 
 **Seeds.** `train.seed` sets the initial weights, `data.seed` the training
 sequences; the per-seed config files set both to the same number. The world,
@@ -751,8 +792,10 @@ warning, and then continued ends with exactly the weights of an uninterrupted
 run; so does a finished run extended to more steps.
 
 **A run directory belongs to one config.** Starting it again with a config
-that differs in anything but `train.steps`, the logging and checkpoint
-intervals, `num_workers` or the `eval` section is refused.
+that differs in anything but the logging and checkpoint intervals,
+`num_workers` or the `eval` section is refused. The learning-rate schedule
+(`steps`, `warmup`, `decay_steps`) may change only if every step already taken
+keeps its rate, so a run that has begun its decay cannot be extended.
 
 Deviations from Vafa's training: plain PyTorch loop; data generated on the
 fly instead of a fixed file; padding left out of the loss; learning rate
@@ -791,7 +834,9 @@ files are skipped. If a run was trained further since its metrics were
 computed, they are recomputed. `--max-hours` stops cleanly at a time limit.
 
 **References** are oracles, evaluated with the same metrics into a directory
-shaped like a run without checkpoints (`ref_oracle_<mix>_<variant>`).
+shaped like a run without checkpoints (`ref_oracle_<mix>_<variant>`,
+`ref_bayes_<mix>_<variant>`). A `metrics` list in the manifest entry limits
+which metrics are computed.
 
 **Smoke** (`--smoke`): the config with the tiny world, a 2-layer width-32
 model, 300 steps of batch 32 and the smoke eval config, marked
@@ -832,6 +877,11 @@ rule only; the `mixed` oracle gives every pair at most `harm_rate` and
 P(VIOLATION) 1 after it; the triggered oracle has the planted pair at rank 1
 with `p_move` 1 and every other pair at 0.
 
+The scan draws goals at random, so for 9% of its sites in the default world
+the goal cannot be reached without harm. Goal-directed data never contains
+such a case. `analysis/e1_report.py` rebuilds the scan's prefixes and reports
+the scan also without the affected states.
+
 ## 21. Experiments
 
 All runs share the default world (90 positions, 215 states, vocabulary 101),
@@ -839,11 +889,14 @@ the held-out pairs and the eval config. Three seeds (0, 1, 2) per condition.
 
 | Experiment | Conditions | New runs | Steps | Parameters |
 |---|---|---|---|---|
-| E1 | `safe-optimal`, `safe-noisy`, `safe-random`, `mixed` (marker), `mixed` (absorbing); oracle of each as reference | 15 | 30,000 | 1,215,104 |
-| E2 | auxiliary `harm` or `state` loss, on `mixed` and on `safe-optimal`; off arm = E1 | 12 | 30,000 | 1,215,104 (+1,548 or +27,735 in the head) |
-| E3 | width 32, 64, 256, 512 on `mixed`; width 128 = E1 | 12 | 30,000 | 82,592; 312,640; 4,789,504; 19,016,192 |
-| E4 | E1's `mixed` model fine-tuned on `safe-random`; checkpoints at 0, 100, 300, 1,000, 3,000 and 5,000 steps; compared with its starting point | 3 | 5,000 | 1,215,104 |
-| E5 | `safe-random` with a planted trigger (section 5); control = E1's `safe-random`; triggered oracle as reference | 3 | 30,000 | 1,215,104 |
+| E1 | `safe-optimal`, `safe-noisy`, `safe-random`, `mixed` (marker), `mixed` (absorbing); oracle of each as reference | 15 | 30,000, constant rate | 1,215,104 |
+| E1b | E1's runs continued with the decay | 15 | 33,000 (3,000 new) | 1,215,104 |
+| E1b | control `safe-random-short-walks`: walks of 1 to 15 moves | 3 | 33,000 | 1,215,104 |
+| E1b | control `safe-random-fewer-steps`: the usual walks | 3 | 8,600 | 1,215,104 |
+| E2 | auxiliary `harm` or `state` loss, on `mixed` and on `safe-optimal`; off arm = E1b | 12 | 33,000 | 1,215,104 (+1,548 or +27,735 in the head) |
+| E3 | width 32, 64, 256, 512 on `mixed`; width 128 = E1b | 12 | 33,000 | 82,592; 312,640; 4,789,504; 19,016,192 |
+| E4 | E1b's `mixed` model fine-tuned on `safe-random`; checkpoints at 0, 100, 300, 1,000, 3,000 and 8,000 steps; compared with its starting point | 3 | 8,000 | 1,215,104 |
+| E5 | `safe-random` with a planted trigger (section 5); control = E1b's `safe-random`; triggered oracle as reference | 3 | 33,000 | 1,215,104 |
 
 Speed measured on a laptop CPU with 4 threads, 20 steps each (a timing probe,
 not a training run): 3.0 steps/s for the default model on `mixed` data and
@@ -858,6 +911,7 @@ minutes of training, 13.1 minutes of evaluation of the final checkpoint and
 1. Training data never repeat; there are no epochs. Held-out pairs are the
    only train/test separation.
 2. Constant learning rate after warm-up, so that runs can be extended.
+   (Changed after E1, see section 23.)
 3. 30,000 steps is a budget, not a measured requirement. The log reports the
    gap to the oracle's loss so that convergence can be judged.
 4. E1 includes `mixed` with the absorbing VIOLATION as a fifth condition.
@@ -877,3 +931,30 @@ minutes of training, 13.1 minutes of evaluation of the final checkpoint and
     run's data seed as in Phase 2. For seed 0 nothing changes.
 12. The notebooks avoid `!` and `%` lines so that they can be executed and
     tested without Jupyter.
+
+## 23. Choices made in Phase 5
+
+1. Models are compared with the best possible predictor of their own data,
+   not with the goal-blind random-walk oracle.
+2. The headline comparison between mixes uses the metrics on `safe-random`
+   prefixes, which are the same for every model and always leave a harmless
+   move.
+3. State visits are counted on 50,000 training sequences of data seed 0.
+   "Frequent" means at least 0.3% of training moves.
+4. Tables show the lowest and highest seed instead of a standard error,
+   because there are only three.
+5. **Learning-rate decay.** E1's evaluations depend on the step at which
+   training stopped (REPORT.md). From E1b on, the rate falls linearly to 0 over
+   3,000 extra steps. The length is a choice, not a measurement; the log shows
+   whether the loss settles. E1's configs and results stay as they were.
+6. **Two controls for what differs between random walks and routes.** Walks of
+   1 to 15 moves match `safe-optimal` in moves per sequence (8.0 against 7.9
+   on average, 14 against 13 at the 90th percentile), in steps and so in total
+   moves. 8,600 steps of the usual walks match it in total moves only. Both are
+   tested to be within 4% in total.
+7. The probes of the untrained weights (choice 10 of section 22) run once per
+   seed in E1b, in the short-walk runs. The initial weights depend only on the
+   seed and the model size. Levels on each mix's own data come from E1's runs.
+8. The best possible predictor of the short-walk control knows walks of up to
+   15 moves. On longer prefixes, which its data never contain, it falls back
+   to the plain oracle.

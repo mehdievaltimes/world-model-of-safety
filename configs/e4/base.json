@@ -4,7 +4,7 @@
     "mix": "safe-random"
   },
   "train": {
-    "steps": 5000,
+    "steps": 8000,
     "warmup": 100,
     "keep_steps": [
       100,

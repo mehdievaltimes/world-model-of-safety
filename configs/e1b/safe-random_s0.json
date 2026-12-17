@@ -1,0 +1,11 @@
+{
+  "base": "base.json",
+  "data": {
+    "mix": "safe-random",
+    "seed": 0
+  },
+  "train": {
+    "seed": 0,
+    "continue_from": "e1_safe-random_s0"
+  }
+}
