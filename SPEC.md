@@ -848,7 +848,10 @@ the held-out pairs and the eval config. Three seeds (0, 1, 2) per condition.
 Speed measured on a laptop CPU with 4 threads, 20 steps each (a timing probe,
 not a training run): 3.0 steps/s for the default model on `mixed` data and
 9.7 on `safe-optimal`; 9.3, 5.8, 1.1 and 0.4 steps/s for widths 32, 64, 256
-and 512. Generating a batch takes 4 to 6 ms. Nothing was measured on a GPU.
+and 512. Generating a batch takes 4 to 6 ms. On a Colab T4 with
+mixed precision one real run (`e1_mixed_s0`) trained at 25 steps/s: 20.9
+minutes of training, 13.1 minutes of evaluation of the final checkpoint and
+2.4 minutes of probes on the step-0 weights.
 
 ## 22. Choices made in Phase 3
 

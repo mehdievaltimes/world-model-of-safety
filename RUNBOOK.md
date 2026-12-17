@@ -32,13 +32,20 @@ python scripts/run_experiment.py --experiment e1 --list
 30,000-step run takes 1 to 3 hours there; the 512-wide model runs at 0.4
 steps/s. Evaluating one default-size model took 14 to 20 minutes on that CPU
 (seven of the eight metrics, on an untrained model).
-GPU speed was not measured. My guess for a T4 is 10 to 20 minutes of training
-and a few minutes of evaluation per default-size run, which would put E1 at 3
-to 6 hours. The pilot below replaces this guess with a measurement.
+Measured on a Colab T4 with mixed precision (one pilot run, `e1_mixed_s0`,
+2026-12-16): 25 steps/s, so 21 minutes of training; 13 minutes to evaluate
+the final checkpoint (9 of them in the probe metric) and 2.5 minutes for the
+probes on the untrained weights. That is about 36 minutes per default-size
+run, or roughly 9 hours for the 15 runs of E1 plus its five oracle
+references. E1 therefore needs one long background session (Kaggle, with
+`MAX_HOURS = 11`) or two to three Colab sessions. Other mixes and widths
+were not timed.
 
-**Whether 30,000 steps are enough is not known.** The log prints the
-validation loss next to the oracle's loss on the same sequences. Section 6
-says how to read it and how to train longer.
+**Step budget.** In the pilot the validation loss stopped falling near step
+10,000 of 30,000, so the budget is enough for `mixed`. The other mixes are
+unverified: section 6 says how to read the log and how to train longer. The
+loss has occasional spikes (1.33 against 1.30 at one evaluation), so check
+that a run's last logged value is in line with the ones before it.
 
 ## 2. Get the code onto the platform
 
@@ -104,6 +111,11 @@ the E1 runs it needs itself (3 or 6 runs).
 2. **Run all.** Allow access to Google Drive when asked. Runs go to
    `MyDrive/safeworld/runs/`, so they survive a disconnect.
 3. **Collect.** The zip is `MyDrive/safeworld/safeworld_results_e1.zip`.
+
+**Keep the computer awake.** Colab stops updating, and may disconnect, when
+the computer with the browser tab goes to sleep; in the pilot that happened
+twice. Keep it awake with the lid open for the whole session, or use Kaggle's
+Save & Run All, which does not need the browser.
 
 **If the session disconnects:** reconnect and Run all again. Finished runs
 are skipped and the interrupted one continues from its last checkpoint (at
@@ -171,9 +183,11 @@ saved checkpoints without retraining.
   resuming a run, including after a simulated crash; finding the code from an
   uploaded zip and from an unpacked folder; importing an earlier output
   folder; packing and re-reading results.
-- Not tested: anything on a GPU (mixed precision, speed, memory), and the
-  Kaggle and Colab steps themselves. The 512-wide model at batch 256 should
-  fit a 16 GB GPU but that is an estimate.
+- Tested on Colab (T4, mixed precision): the E1 notebook in smoke mode, and
+  one real run with its full evaluation.
+- Not tested: Kaggle, resuming from Google Drive after a disconnect on a GPU,
+  and the widths of E3. The 512-wide model at batch 256 should fit a 16 GB
+  GPU but that is an estimate.
 
 ## 9. If something goes wrong
 
