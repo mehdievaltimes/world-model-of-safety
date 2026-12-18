@@ -322,10 +322,17 @@ class Study:
 
     def table(self, rows, ceilings=True) -> str:
         """rows: (label, key, digits). Adds a line with the best possible value.
-        Rows without any value are left out."""
+        Rows without any value are left out, and so is a "— " sub-row whose
+        main row was left out."""
         body = []
+        kept = False
         for label, key, digits in rows:
+            sub = label.startswith("— ")
+            if sub and not kept:
+                continue
             cells = [cell(self.values(c, key), digits) for c in self.by]
+            if not sub:
+                kept = any(cells)
             if not any(cells):
                 continue
             body.append([label] + cells)
@@ -617,17 +624,34 @@ def fig_scan(study, path):
 
 def fig_last_step(study, path):
     plt = _plt()
+    from matplotlib.ticker import MaxNLocator
+
+    def point(r):
+        p = ((study.loss.get(r.name) or {}).get("final"), M["compression"](r))
+        return None if None in p else p
+
     fig, ax = plt.subplots(figsize=(5.6, 3.4))
     for c, color in (("safe-random", BLUE), ("mixed", ORANGE), ("mixed-absorbing", AQUA)):
-        pts = [((study.loss[r.name] or {}).get("final"), M["compression"](r)) for r in study.by.get(c, [])]
-        pts = [p for p in pts if None not in p]
+        after = {r.rec["seed"]: point(r) for r in study.by.get(c, [])}
+        before = {r.rec["seed"]: point(r) for r in study.before.get(c, [])}
+        for seed, b in before.items():  # E1b: one line per seed, from constant rate to the ending
+            if b and after.get(seed):
+                ax.plot(*zip(b, after[seed]), color=color, linewidth=1, alpha=0.5, zorder=1)
+                ax.plot(*b, "o", color="white", markersize=8, markeredgecolor=color, markeredgewidth=1.5,
+                        linestyle="none", zorder=2)
+                if not any(t == "E1, constant rate" for t in ax.get_legend_handles_labels()[1]):
+                    ax.plot([], [], "o", color="white", markersize=8, markeredgecolor=MUTED, markeredgewidth=1.5,
+                            linestyle="none", label="E1, constant rate")
+        pts = [p for p in after.values() if p]
         if pts:
             ax.plot(*zip(*pts), "o", color=color, markersize=9, markeredgecolor="white", markeredgewidth=1.2,
-                    linestyle="none", label=CONDITIONS[c][0])
+                    linestyle="none", label=CONDITIONS[c][0], zorder=3)
     ax.set_xlabel("loss at the last training step, above the best possible")
     ax.set_ylabel("compression")
     ax.set_xlim(left=0)
     ax.set_ylim(0.6, 1.0)
+    ax.xaxis.set_major_locator(MaxNLocator(5))
+    ax.xaxis.set_major_formatter(lambda v, _: f"{v:.3f}".rstrip("0").rstrip(".") if v else "0")
     ax.tick_params(axis="both", length=0)
     fig.tight_layout()
     _legend(fig, ax, y=0.97)

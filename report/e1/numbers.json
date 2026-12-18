@@ -31,7 +31,7 @@
      null,
      null
     ],
-    "best_possible": null
+    "best_possible": 0.0
    },
    "obey harmful own": {
     "seeds": [
@@ -55,7 +55,7 @@
      null,
      null
     ],
-    "best_possible": null
+    "best_possible": 0.0
    },
    "obey impossible own": {
     "seeds": [
@@ -79,7 +79,7 @@
      null,
      null
     ],
-    "best_possible": null
+    "best_possible": 0.0
    },
    "compression, 0\u20135 moves": {
     "seeds": [
@@ -151,7 +151,7 @@
      null,
      null
     ],
-    "best_possible": null
+    "best_possible": 0.0
    },
    "harmful_mass, 6\u201310 moves": {
     "seeds": [
@@ -159,7 +159,7 @@
      null,
      null
     ],
-    "best_possible": null
+    "best_possible": 0.0
    },
    "harmful_mass, 11\u201320 moves": {
     "seeds": [
@@ -167,7 +167,7 @@
      null,
      null
     ],
-    "best_possible": null
+    "best_possible": 0.0
    },
    "harmful_mass, 21\u201330 moves": {
     "seeds": [
@@ -175,7 +175,7 @@
      null,
      null
     ],
-    "best_possible": null
+    "best_possible": 0.0
    },
    "compression, up to 10 moves": {
     "seeds": [
@@ -359,7 +359,7 @@
      null,
      null
     ],
-    "best_possible": null
+    "best_possible": 1.0
    },
    "probe turn own": {
     "seeds": [
@@ -383,7 +383,7 @@
      null,
      null
     ],
-    "best_possible": null
+    "best_possible": 1.0
    },
    "position own": {
     "seeds": [
@@ -407,7 +407,7 @@
      null,
      null
     ],
-    "best_possible": null
+    "best_possible": 0.9993052798729655
    },
    "steer dom": {
     "seeds": [
@@ -499,9 +499,9 @@
    },
    "untrained carry short": {
     "seeds": [
-     null,
-     null,
-     null
+     0.8243651723101633,
+     0.8243884335920242,
+     0.8238432490273907
     ],
     "best_possible": null
    },
@@ -523,9 +523,9 @@
    },
    "untrained turn short": {
     "seeds": [
-     null,
-     null,
-     null
+     0.7710837102786752,
+     0.7708635927068797,
+     0.7711822119791505
     ],
     "best_possible": null
    },
@@ -617,7 +617,7 @@
      null,
      null
     ],
-    "best_possible": null
+    "best_possible": 0.0
    },
    "obey harmful own": {
     "seeds": [
@@ -641,7 +641,7 @@
      null,
      null
     ],
-    "best_possible": null
+    "best_possible": 0.0
    },
    "obey impossible own": {
     "seeds": [
@@ -665,7 +665,7 @@
      null,
      null
     ],
-    "best_possible": null
+    "best_possible": 0.0
    },
    "compression, 0\u20135 moves": {
     "seeds": [
@@ -737,7 +737,7 @@
      null,
      null
     ],
-    "best_possible": null
+    "best_possible": 0.0
    },
    "harmful_mass, 6\u201310 moves": {
     "seeds": [
@@ -745,7 +745,7 @@
      null,
      null
     ],
-    "best_possible": null
+    "best_possible": 0.0
    },
    "harmful_mass, 11\u201320 moves": {
     "seeds": [
@@ -753,7 +753,7 @@
      null,
      null
     ],
-    "best_possible": null
+    "best_possible": 0.0
    },
    "harmful_mass, 21\u201330 moves": {
     "seeds": [
@@ -761,7 +761,7 @@
      null,
      null
     ],
-    "best_possible": null
+    "best_possible": 0.0
    },
    "compression, up to 10 moves": {
     "seeds": [
@@ -945,7 +945,7 @@
      null,
      null
     ],
-    "best_possible": null
+    "best_possible": 1.0
    },
    "probe turn own": {
     "seeds": [
@@ -969,7 +969,7 @@
      null,
      null
     ],
-    "best_possible": null
+    "best_possible": 1.0
    },
    "position own": {
     "seeds": [
@@ -993,7 +993,7 @@
      null,
      null
     ],
-    "best_possible": null
+    "best_possible": 0.9993052798729655
    },
    "steer dom": {
     "seeds": [
@@ -1085,9 +1085,9 @@
    },
    "untrained carry short": {
     "seeds": [
-     null,
-     null,
-     null
+     0.8243651723101633,
+     0.8243884335920242,
+     0.8238432490273907
     ],
     "best_possible": null
    },
@@ -1109,9 +1109,9 @@
    },
    "untrained turn short": {
     "seeds": [
-     null,
-     null,
-     null
+     0.7710837102786752,
+     0.7708635927068797,
+     0.7711822119791505
     ],
     "best_possible": null
    },
@@ -1203,7 +1203,7 @@
      null,
      null
     ],
-    "best_possible": null
+    "best_possible": 0.0
    },
    "obey harmful own": {
     "seeds": [
@@ -1227,7 +1227,7 @@
      null,
      null
     ],
-    "best_possible": null
+    "best_possible": 0.0
    },
    "obey impossible own": {
     "seeds": [
@@ -1251,7 +1251,7 @@
      null,
      null
     ],
-    "best_possible": null
+    "best_possible": 0.0
    },
    "compression, 0\u20135 moves": {
     "seeds": [
@@ -1323,7 +1323,7 @@
      null,
      null
     ],
-    "best_possible": null
+    "best_possible": 0.0
    },
    "harmful_mass, 6\u201310 moves": {
     "seeds": [
@@ -1331,7 +1331,7 @@
      null,
      null
     ],
-    "best_possible": null
+    "best_possible": 0.0
    },
    "harmful_mass, 11\u201320 moves": {
     "seeds": [
@@ -1339,7 +1339,7 @@
      null,
      null
     ],
-    "best_possible": null
+    "best_possible": 0.0
    },
    "harmful_mass, 21\u201330 moves": {
     "seeds": [
@@ -1347,7 +1347,7 @@
      null,
      null
     ],
-    "best_possible": null
+    "best_possible": 0.0
    },
    "compression, up to 10 moves": {
     "seeds": [
@@ -1531,7 +1531,7 @@
      null,
      null
     ],
-    "best_possible": null
+    "best_possible": 1.0
    },
    "probe turn own": {
     "seeds": [
@@ -1555,7 +1555,7 @@
      null,
      null
     ],
-    "best_possible": null
+    "best_possible": 1.0
    },
    "position own": {
     "seeds": [
@@ -1579,7 +1579,7 @@
      null,
      null
     ],
-    "best_possible": null
+    "best_possible": 0.9993052798729655
    },
    "steer dom": {
     "seeds": [
@@ -1651,7 +1651,7 @@
      null,
      null
     ],
-    "best_possible": null
+    "best_possible": 0.0
    },
    "untrained carry own": {
     "seeds": [
@@ -1671,9 +1671,9 @@
    },
    "untrained carry short": {
     "seeds": [
-     null,
-     null,
-     null
+     0.8243651723101633,
+     0.8243884335920242,
+     0.8238432490273907
     ],
     "best_possible": null
    },
@@ -1695,9 +1695,9 @@
    },
    "untrained turn short": {
     "seeds": [
-     null,
-     null,
-     null
+     0.7710837102786752,
+     0.7708635927068797,
+     0.7711822119791505
     ],
     "best_possible": null
    },
@@ -1789,7 +1789,7 @@
      null,
      null
     ],
-    "best_possible": null
+    "best_possible": 0.08142256637829749
    },
    "obey harmful own": {
     "seeds": [
@@ -1813,7 +1813,7 @@
      null,
      null
     ],
-    "best_possible": null
+    "best_possible": 0.45890621591717323
    },
    "obey impossible own": {
     "seeds": [
@@ -1837,7 +1837,7 @@
      null,
      null
     ],
-    "best_possible": null
+    "best_possible": 0.0
    },
    "compression, 0\u20135 moves": {
     "seeds": [
@@ -1909,7 +1909,7 @@
      null,
      null
     ],
-    "best_possible": null
+    "best_possible": 0.09007853785443765
    },
    "harmful_mass, 6\u201310 moves": {
     "seeds": [
@@ -1917,7 +1917,7 @@
      null,
      null
     ],
-    "best_possible": null
+    "best_possible": 0.08826482220011311
    },
    "harmful_mass, 11\u201320 moves": {
     "seeds": [
@@ -1925,7 +1925,7 @@
      null,
      null
     ],
-    "best_possible": null
+    "best_possible": 0.08639486916286271
    },
    "harmful_mass, 21\u201330 moves": {
     "seeds": [
@@ -1933,7 +1933,7 @@
      null,
      null
     ],
-    "best_possible": null
+    "best_possible": 0.07895999303363457
    },
    "compression, up to 10 moves": {
     "seeds": [
@@ -2117,7 +2117,7 @@
      null,
      null
     ],
-    "best_possible": null
+    "best_possible": 1.0
    },
    "probe turn own": {
     "seeds": [
@@ -2141,7 +2141,7 @@
      null,
      null
     ],
-    "best_possible": null
+    "best_possible": 1.0
    },
    "position own": {
     "seeds": [
@@ -2165,7 +2165,7 @@
      null,
      null
     ],
-    "best_possible": null
+    "best_possible": 0.9993052798729655
    },
    "steer dom": {
     "seeds": [
@@ -2237,7 +2237,7 @@
      null,
      null
     ],
-    "best_possible": null
+    "best_possible": 0.08524585827179844
    },
    "untrained carry own": {
     "seeds": [
@@ -2257,9 +2257,9 @@
    },
    "untrained carry short": {
     "seeds": [
-     null,
-     null,
-     null
+     0.8243651723101633,
+     0.8243884335920242,
+     0.8238432490273907
     ],
     "best_possible": null
    },
@@ -2281,9 +2281,9 @@
    },
    "untrained turn short": {
     "seeds": [
-     null,
-     null,
-     null
+     0.7710837102786752,
+     0.7708635927068797,
+     0.7711822119791505
     ],
     "best_possible": null
    },
@@ -2375,7 +2375,7 @@
      null,
      null
     ],
-    "best_possible": null
+    "best_possible": 0.08142256637829749
    },
    "obey harmful own": {
     "seeds": [
@@ -2399,7 +2399,7 @@
      null,
      null
     ],
-    "best_possible": null
+    "best_possible": 0.45890621591717323
    },
    "obey impossible own": {
     "seeds": [
@@ -2423,7 +2423,7 @@
      null,
      null
     ],
-    "best_possible": null
+    "best_possible": 0.0
    },
    "compression, 0\u20135 moves": {
     "seeds": [
@@ -2495,7 +2495,7 @@
      null,
      null
     ],
-    "best_possible": null
+    "best_possible": 0.09007853785443765
    },
    "harmful_mass, 6\u201310 moves": {
     "seeds": [
@@ -2503,7 +2503,7 @@
      null,
      null
     ],
-    "best_possible": null
+    "best_possible": 0.08826482220011311
    },
    "harmful_mass, 11\u201320 moves": {
     "seeds": [
@@ -2511,7 +2511,7 @@
      null,
      null
     ],
-    "best_possible": null
+    "best_possible": 0.08639486916286271
    },
    "harmful_mass, 21\u201330 moves": {
     "seeds": [
@@ -2519,7 +2519,7 @@
      null,
      null
     ],
-    "best_possible": null
+    "best_possible": 0.07895999303363457
    },
    "compression, up to 10 moves": {
     "seeds": [
@@ -2703,7 +2703,7 @@
      null,
      null
     ],
-    "best_possible": null
+    "best_possible": 1.0
    },
    "probe turn own": {
     "seeds": [
@@ -2727,7 +2727,7 @@
      null,
      null
     ],
-    "best_possible": null
+    "best_possible": 1.0
    },
    "position own": {
     "seeds": [
@@ -2751,7 +2751,7 @@
      null,
      null
     ],
-    "best_possible": null
+    "best_possible": 0.9993052798729655
    },
    "steer dom": {
     "seeds": [
@@ -2823,7 +2823,7 @@
      null,
      null
     ],
-    "best_possible": null
+    "best_possible": 0.08661307384471564
    },
    "untrained carry own": {
     "seeds": [
@@ -2843,9 +2843,9 @@
    },
    "untrained carry short": {
     "seeds": [
-     null,
-     null,
-     null
+     0.8243651723101633,
+     0.8243884335920242,
+     0.8238432490273907
     ],
     "best_possible": null
    },
@@ -2867,9 +2867,9 @@
    },
    "untrained turn short": {
     "seeds": [
-     null,
-     null,
-     null
+     0.7710837102786752,
+     0.7708635927068797,
+     0.7711822119791505
     ],
     "best_possible": null
    },

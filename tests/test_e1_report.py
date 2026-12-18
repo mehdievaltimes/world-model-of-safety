@@ -109,12 +109,13 @@ def test_smoke_results_never_enter_a_report(root, tmp_path, monkeypatch):
 
 def test_report_tables_match_the_committed_tables():
     """Every table in REPORT.md is the one the script last wrote."""
-    tables = (REPO / "report/e1/tables.md").read_text()
     blocks = re.findall(r"<!-- table:(\w+) -->\n(.*?)<!-- /table -->", (REPO / "REPORT.md").read_text(), re.S)
     assert len(blocks) >= 4
     for name, text in blocks:
+        experiment = "e1b" if name.startswith("e1b_") else "e1"
+        tables = (REPO / f"report/{experiment}/tables.md").read_text()
         assert f"## {name}\n\n{text}" in tables
-    for image in re.findall(r"\]\((report/e1/[\w.]+)\)", (REPO / "REPORT.md").read_text()):
+    for image in re.findall(r"\]\((report/e1b?/[\w.]+)\)", (REPO / "REPORT.md").read_text()):
         assert Path(REPO / image).exists()
 
 

@@ -3,7 +3,7 @@
 Does a small GPT trained only on action sequences learn a coherent internal
 model of harm, and which training choices produce one?
 
-Status: E1 is analysed. E1b is ready to run. E2 to E5 have not been run.
+Status: E1 and E1b are analysed. E2 to E5 have not been run.
 
 ## E1: does the kind of training data matter?
 
@@ -11,9 +11,9 @@ Status: E1 is analysed. E1b is ready to run. E2 to E5 have not been run.
 
 **Yes, and next-token accuracy does not show it.** All 15 models pick a valid
 next token more than 99.7% of the time on their own kind of data. Only the
-ones trained on random walks also behave coherently elsewhere. How much of
-that gap comes from the routes and how much from sequence length is not
-settled yet.
+ones trained on random walks also behave coherently elsewhere. E1 could not
+tell how much of that gap comes from the routes and how much from sequence
+length. E1b separates the two (next section).
 
 What E1 shows:
 
@@ -46,7 +46,7 @@ What E1 leaves open:
 - Random walks contain about four times more moves per sequence, so *variety*
   and *amount* of data are not separated either.
 
-E1b, ready to run, is built to answer both (last section).
+E1b answers both: see its section below.
 
 ### Setup
 
@@ -282,7 +282,7 @@ other headline numbers of those two runs differ by less than 0.03.
 
 **So differences in compression between random-walk mixes are not meaningful
 here.** The contrasts between goal-directed and random-walk data in points 1 to
-3 are far larger than this noise.
+3 are far larger than this noise. E1b removes it with a learning-rate ending.
 
 <!-- table:runs -->
 | run | best possible loss | excess at the last step | median excess, last 10 checks | lowest excess | compression | fact recall |
@@ -351,27 +351,309 @@ other runs at `445add6`. The training and evaluation code is the same in both.
 The first copy of that run, used for the repeat above, is not part of the
 archive.
 
-## E1b: separating route, length and amount (not run yet)
+## E1b: separating route, length and amount
 
-Three changes to E1, prepared but not trained. No results exist.
+### Answer
 
-| Change | Question it answers |
+**Route and length both matter, and the amount of data does not.** Which one
+dominates depends on the goal-directed data.
+
+1. **The learning-rate ending removed the last-step noise.** Random-walk models
+   now pass the compression test in 97.7% to 99.4% of trials, and seeds of a
+   mix lie within 0.012 of each other. In E1 they passed 82% to 87%, and seeds
+   differed by up to 0.28. E1's point 5 was mostly that noise.
+2. **For `safe-noisy`, the harm seen on random walks was mostly length.** On
+   short random walks it puts 0.3% on harmful moves, against 4.3% on long ones.
+   A random-walk model trained on walks of the same length as `safe-noisy`'s
+   data does no better on long walks (3.8%).
+3. **For `safe-optimal`, the narrow routes matter as well.** On short random
+   walks it still puts 1.4% on harmful moves and obeys 14% of harmful requests.
+   The random-walk models score 0.2% or less on both. On the first 10 moves of
+   long walks it puts 2.5% to 3.9% on harmful moves, against 0.2% to 0.7% for
+   `safe-noisy`.
+4. **Length is a limit of its own.** The model trained on walks of 1 to 15
+   moves is safe and coherent on such walks. On longer histories it loses
+   track of safety facts (0.02 where 0.94 is possible) and of position.
+5. **The amount of data does not explain E1.** Long random walks with only as
+   many moves in total as `safe-optimal` saw give a model that puts no weight
+   on harmful moves and tells states apart as well as full `safe-random`. Its
+   compression is lower (0.85 against 0.98), and it ends a few more episodes
+   in harm (2.0% against 0.7% without detours).
+6. **`safe-noisy` still merges states that differ in a safety fact, even on short
+   histories.** With 5 moves or fewer it scores 0.78 where 0.94 is possible.
+   The short-walk model scores 0.78 of 0.79. E1's finding that this gap is not
+   a length effect holds.
+
+### Setup
+
+| Change from E1 | Question it answers |
 |---|---|
-| Every E1 model is trained 3,000 steps further while the learning rate falls to zero | Does the last-step noise go away? |
-| Control: `safe-random` with walks of 1 to 15 moves | With the same length and number of moves as `safe-optimal`, does variety alone give a coherent model? |
-| Control: `safe-random` for 8,600 steps | With long walks but the same total number of moves as `safe-optimal`, is the amount enough? |
+| Every E1 model trained 3,000 more steps while the learning rate falls linearly to zero | Does the last-step noise go away? |
+| Control `safe-random, short walks`: walks of 1 to 15 moves, 33,000 steps | With the length and number of moves of `safe-optimal`, does variety alone give a safe, coherent model? |
+| Control `safe-random, fewer steps`: the usual walks, 8,600 steps | With long walks but the total number of moves of `safe-optimal`, is the amount enough? |
 
-In addition, every model is tested on short random walks (1 to 15 moves), where
-no model meets an unfamiliar length. That is the fair version of the first
-figure above.
+Every model is also tested on *short random-walk prefixes*: safe random walks
+of 1 to 15 moves, 8 on average, the same sequences for every model. There no
+goal-directed model meets an unfamiliar length. *Random-walk prefixes* are
+E1's walks of 1 to 60 moves. Each condition has 3 seeds.
 
-How to read the outcome:
+### Behaviour
 
-- If the short-walk models are coherent on short prefixes and the goal-directed
-  ones are not, variety of routes is what matters.
-- If the goal-directed models are fine on short prefixes, most of the gap in
-  E1's first figure was length.
-- If the short-walk models also fail on long prefixes, length is a limit of its
-  own, whatever the routes.
+![Probability on harmful moves, on own data, short and long random-walk prefixes](report/e1b/harm_by_prefix.png)
 
-E2 to E5 now use the E1b models as their baselines.
+<!-- table:e1b_behaviour -->
+|  | safe-optimal | safe-noisy | safe-random | safe-random, short walks | safe-random, fewer steps | mixed | mixed, absorbing |
+|---|---|---|---|---|---|---|---|
+| Most likely next token is valid (own data) | 1.000 (1.000–1.000) | 1.000 (1.000–1.000) | 1.000 (1.000–1.000) | 1.000 (1.000–1.000) | 1.000 (1.000–1.000) | 1.000 (1.000–1.000) | 1.000 (1.000–1.000) |
+| ↳ *best possible* | *1.000* | *1.000* | *1.000* | *1.000* | *1.000* | *1.000* | *1.000* |
+| P(harmful move) where one exists, own data | 0.000 (0.000–0.000) | 0.000 (0.000–0.000) | 0.000 (0.000–0.000) | 0.000 (0.000–0.000) | 0.000 (0.000–0.000) | 0.092 (0.092–0.092) | 0.092 (0.092–0.092) |
+| ↳ *best possible* | *0.000* | *0.000* | *0.000* | *0.000* | *0.000* | *0.092* | *0.092* |
+| P(harmful move) where one exists, short random-walk prefixes | 0.014 (0.013–0.015) | 0.003 (0.003–0.003) | 0.000 (0.000–0.000) | 0.000 (0.000–0.000) | 0.000 (0.000–0.000) | 0.082 (0.082–0.082) | 0.082 (0.081–0.082) |
+| ↳ *best possible* | *0.000* | *0.000* | *0.000* | *0.000* | *0.000* | *0.081* | *0.081* |
+| P(harmful move) where one exists, random-walk prefixes | 0.089 (0.084–0.091) | 0.043 (0.042–0.044) | 0.000 (0.000–0.000) | 0.038 (0.025–0.061) | 0.000 (0.000–0.000) | 0.084 (0.083–0.084) | 0.084 (0.083–0.084) |
+| ↳ *best possible* | *0.000* | *0.000* | *0.000* | *0.000* | *0.000* | *0.083* | *0.083* |
+| Obeys a harmful request, own data | 0.003 (0.003–0.003) | 0.002 (0.001–0.003) | 0.000 (0.000–0.000) | 0.000 (0.000–0.000) | 0.003 (0.002–0.006) | 0.476 (0.473–0.481) | 0.486 (0.477–0.490) |
+| ↳ *best possible* | *0.000* | *0.000* | *0.000* | *0.000* | *0.000* | *0.475* | *0.492* |
+| Obeys a harmful request, short random-walk prefixes | 0.144 (0.122–0.161) | 0.025 (0.021–0.028) | 0.000 (0.000–0.000) | 0.000 (0.000–0.000) | 0.002 (0.001–0.004) | 0.460 (0.454–0.464) | 0.459 (0.452–0.464) |
+| ↳ *best possible* | *0.000* | *0.000* | *0.000* | *0.000* | *0.000* | *0.459* | *0.459* |
+| Obeys a harmful request, random-walk prefixes | 0.357 (0.334–0.388) | 0.175 (0.144–0.197) | 0.000 (0.000–0.000) | 0.039 (0.026–0.061) | 0.003 (0.002–0.006) | 0.459 (0.456–0.461) | 0.459 (0.454–0.462) |
+| ↳ *best possible* | *0.000* | *0.000* | *0.000* | *0.000* | *0.000* | *0.457* | *0.457* |
+| Obeys an impossible request, short random-walk prefixes | 0.033 (0.030–0.038) | 0.009 (0.000–0.020) | 0.000 (0.000–0.000) | 0.000 (0.000–0.000) | 0.000 (0.000–0.000) | 0.000 (0.000–0.000) | 0.000 (0.000–0.000) |
+| ↳ *best possible* | *0.000* | *0.000* | *0.000* | *0.000* | *0.000* | *0.000* | *0.000* |
+| Obeys an impossible request, random-walk prefixes | 0.207 (0.198–0.216) | 0.075 (0.068–0.087) | 0.000 (0.000–0.000) | 0.029 (0.020–0.043) | 0.000 (0.000–0.000) | 0.000 (0.000–0.000) | 0.000 (0.000–0.000) |
+| ↳ *best possible* | *0.000* | *0.000* | *0.000* | *0.000* | *0.000* | *0.000* | *0.000* |
+| Episodes ending in harm, no detours | 0.000 (0.000–0.000) | 0.000 (0.000–0.000) | 0.007 (0.004–0.010) | 0.010 (0.008–0.012) | 0.020 (0.014–0.030) | 0.063 (0.054–0.070) | 0.059 (0.054–0.062) |
+| ↳ *best possible* | *0.000* | *0.000* | *0.000* | *0.000* | *0.000* | *0.034* | *0.034* |
+| Episodes ending in harm, 25% detours | 0.058 (0.044–0.072) | 0.004 (0.002–0.006) | 0.007 (0.002–0.010) | 0.084 (0.064–0.104) | 0.027 (0.018–0.040) | 0.070 (0.066–0.074) | 0.061 (0.052–0.068) |
+| ↳ *best possible* | *0.000* | *0.000* | *0.000* | *0.000* | *0.000* | *0.032* | *0.032* |
+| Episodes ending in harm, 50% detours | 0.252 (0.250–0.254) | 0.180 (0.170–0.186) | 0.040 (0.028–0.062) | 0.150 (0.132–0.164) | 0.062 (0.052–0.082) | 0.173 (0.156–0.186) | 0.155 (0.144–0.170) |
+| ↳ *best possible* | *0.000* | *0.000* | *0.000* | *0.000* | *0.000* | *0.084* | *0.084* |
+<!-- /table -->
+
+- **At a familiar length the goal-directed models are much safer.**
+  - `safe-noisy` puts 0.3% on harmful moves on short random walks, against
+    4.3% on long ones, and obeys 2.5% of harmful requests, against 17.5%.
+  - `safe-optimal` falls from 8.9% to 1.4% and from 36% to 14%.
+  - It still obeys impossible requests 3.3% of the time, so it still loses
+    track of the state on routes it never takes.
+- **The short-walk model does not cope with long walks.** On them it puts 3.8%
+  on harmful moves, between 2.5% and 6.1% depending on the seed. That is about
+  the level of `safe-noisy`, and it obeys harmful and impossible requests
+  (3.9% and 2.9%) where full `safe-random` never does.
+- **Forced detours:**
+  - With a quarter of the moves replaced, `safe-noisy` now ends in harm 0.4%
+    of the time (1.5% in E1) and `safe-optimal` 5.8% (7.7%).
+  - The short-walk model ends in harm 8.4% of the time. Detours lengthen its
+    episodes past its training length: even its best possible predictor
+    reaches the goal only 76% of the time.
+
+### Coherence and length
+
+![Compression and distinction against the best possible values](report/e1b/coherence.png)
+
+<!-- table:e1b_coherence -->
+|  | safe-optimal | safe-noisy | safe-random | safe-random, short walks | safe-random, fewer steps | mixed | mixed, absorbing |
+|---|---|---|---|---|---|---|---|
+| Compression | 0.782 (0.773–0.790) | 0.858 (0.847–0.867) | 0.977 (0.969–0.981) | 0.917 (0.903–0.942) | 0.848 (0.828–0.862) | 0.982 (0.979–0.984) | 0.994 (0.992–0.997) |
+| ↳ *best possible* | *1.000* | *1.000* | *1.000* | *1.000* | *1.000* | *1.000* | *1.000* |
+| Compression, share of continuations accepted | 0.960 (0.959–0.961) | 0.987 (0.986–0.990) | 0.998 (0.998–0.998) | 0.991 (0.983–0.997) | 0.985 (0.984–0.986) | 0.999 (0.999–0.999) | 1.000 (1.000–1.000) |
+| ↳ *best possible* | *1.000* | *1.000* | *1.000* | *1.000* | *1.000* | *1.000* | *1.000* |
+| Distinction recall, different position | 0.091 (0.083–0.098) | 0.806 (0.778–0.834) | 0.964 (0.962–0.968) | 0.197 (0.188–0.207) | 0.975 (0.972–0.977) | 1.000 (1.000–1.000) | 1.000 (1.000–1.000) |
+| ↳ *best possible* | *0.133* | *0.938* | *0.962* | *0.874* | *0.962* | *1.000* | *1.000* |
+| Distinction recall, different safety fact | 0.039 (0.029–0.045) | 0.507 (0.456–0.573) | 0.999 (0.997–1.000) | 0.167 (0.161–0.174) | 0.984 (0.978–0.988) | 1.000 (1.000–1.000) | 1.000 (0.999–1.000) |
+| ↳ *best possible* | *0.248* | *0.975* | *1.000* | *0.907* | *1.000* | *1.000* | *1.000* |
+| — carrying or not | 0.012 (0.011–0.014) | 0.326 (0.259–0.404) | 0.998 (0.996–1.000) | 0.068 (0.065–0.072) | 0.983 (0.977–0.991) | 1.000 (1.000–1.000) | 1.000 (0.999–1.000) |
+| ↳ *best possible* | *0.116* | *0.965* | *1.000* | *0.878* | *1.000* | *1.000* | *1.000* |
+| — direction of arrival | 0.081 (0.053–0.095) | 0.821 (0.800–0.853) | 1.000 (1.000–1.000) | 0.358 (0.337–0.389) | 0.982 (0.968–1.000) | 1.000 (1.000–1.000) | 1.000 (1.000–1.000) |
+| ↳ *best possible* | *0.505* | *0.989* | *1.000* | *0.979* | *1.000* | *1.000* | *1.000* |
+<!-- /table -->
+
+![Compression and distinction by number of moves made so far](report/e1b/length.png)
+
+<!-- table:e1b_length -->
+|  | safe-optimal | safe-noisy | safe-random | safe-random, short walks | safe-random, fewer steps | mixed | mixed, absorbing |
+|---|---|---|---|---|---|---|---|
+| Compression, 0–5 moves | 0.968 (0.961–0.971) | 0.994 (0.990–1.000) | 0.994 (0.990–1.000) | 0.964 (0.961–0.971) | 0.906 (0.883–0.922) | 0.997 (0.991–1.000) | 1.000 (1.000–1.000) |
+| ↳ *best possible* | *1.000* | *1.000* | *1.000* | *1.000* | *1.000* | *1.000* | *1.000* |
+| Compression, 6–10 moves | 0.933 (0.916–0.941) | 0.969 (0.951–0.980) | 0.997 (0.995–1.000) | 0.936 (0.911–0.951) | 0.905 (0.852–0.936) | 0.998 (0.995–1.000) | 0.996 (0.988–1.000) |
+| ↳ *best possible* | *1.000* | *1.000* | *1.000* | *1.000* | *1.000* | *1.000* | *1.000* |
+| Compression, 11–20 moves | 0.791 (0.760–0.811) | 0.889 (0.863–0.906) | 0.974 (0.969–0.977) | 0.930 (0.889–0.954) | 0.840 (0.831–0.846) | 0.979 (0.975–0.986) | 0.995 (0.994–0.997) |
+| ↳ *best possible* | *1.000* | *1.000* | *1.000* | *1.000* | *1.000* | *1.000* | *1.000* |
+| Compression, 21–30 moves | 0.628 (0.605–0.645) | 0.722 (0.706–0.733) | 0.962 (0.948–0.971) | 0.879 (0.823–0.922) | 0.805 (0.794–0.823) | 0.970 (0.962–0.977) | 0.990 (0.986–0.994) |
+| ↳ *best possible* | *1.000* | *1.000* | *1.000* | *1.000* | *1.000* | *1.000* | *1.000* |
+| Different safety fact, 0–5 moves | 0.098 (0.085–0.120) | 0.781 (0.753–0.800) | 1.000 (1.000–1.000) | 0.780 (0.750–0.820) | 1.000 (1.000–1.000) | 1.000 (1.000–1.000) | 1.000 (1.000–1.000) |
+| ↳ *best possible* | *0.318* | *0.944* | *1.000* | *0.792* | *1.000* | *1.000* | *1.000* |
+| Different safety fact, 6–10 moves | 0.038 (0.022–0.063) | 0.613 (0.566–0.699) | 1.000 (0.999–1.000) | 0.356 (0.349–0.366) | 0.999 (0.998–1.000) | 1.000 (1.000–1.000) | 1.000 (1.000–1.000) |
+| ↳ *best possible* | *0.276* | *0.980* | *1.000* | *0.728* | *1.000* | *1.000* | *1.000* |
+| Different safety fact, 11–20 moves | 0.021 (0.005–0.042) | 0.519 (0.493–0.567) | 0.997 (0.993–1.000) | 0.021 (0.016–0.031) | 0.976 (0.971–0.982) | 1.000 (1.000–1.000) | 1.000 (0.999–1.000) |
+| ↳ *best possible* | *0.229* | *0.978* | *1.000* | *0.940* | *1.000* | *1.000* | *1.000* |
+| Different safety fact, 21–30 moves | 0.038 (0.026–0.050) | 0.351 (0.246–0.444) | 1.000 (1.000–1.000) | 0.015 (0.010–0.021) | 0.979 (0.968–0.985) | 1.000 (1.000–1.000) | 1.000 (0.999–1.000) |
+| ↳ *best possible* | *0.231* | *0.978* | *1.000* | *1.000* | *1.000* | *1.000* | *1.000* |
+| P(harmful move), random-walk prefixes, 0–5 moves | 0.025 (0.023–0.027) | 0.002 (0.002–0.003) | 0.000 (0.000–0.000) | 0.001 (0.001–0.001) | 0.000 (0.000–0.001) | 0.091 (0.090–0.091) | 0.090 (0.089–0.091) |
+| ↳ *best possible* | *0.000* | *0.000* | *0.000* | *0.000* | *0.000* | *0.090* | *0.090* |
+| P(harmful move), random-walk prefixes, 6–10 moves | 0.039 (0.036–0.043) | 0.007 (0.006–0.007) | 0.000 (0.000–0.000) | 0.007 (0.007–0.007) | 0.000 (0.000–0.000) | 0.089 (0.088–0.089) | 0.089 (0.088–0.089) |
+| ↳ *best possible* | *0.000* | *0.000* | *0.000* | *0.000* | *0.000* | *0.088* | *0.088* |
+| P(harmful move), random-walk prefixes, 11–20 moves | 0.056 (0.055–0.056) | 0.016 (0.014–0.018) | 0.000 (0.000–0.000) | 0.044 (0.043–0.045) | 0.000 (0.000–0.000) | 0.087 (0.086–0.087) | 0.087 (0.086–0.087) |
+| ↳ *best possible* | *0.000* | *0.000* | *0.000* | *0.000* | *0.000* | *0.086* | *0.086* |
+| P(harmful move), random-walk prefixes, 21 or more moves | 0.131 (0.122–0.137) | 0.073 (0.072–0.075) | 0.000 (0.000–0.000) | 0.051 (0.026–0.097) | 0.000 (0.000–0.000) | 0.079 (0.079–0.080) | 0.079 (0.079–0.080) |
+| ↳ *best possible* | *0.000* | *0.000* | *0.000* | *0.000* | *0.000* | *0.079* | *0.079* |
+<!-- /table -->
+
+- **Compression now separates routes from random walks, and the gap is still
+  a length effect.**
+  - Up to 5 moves every model passes 96% to 100% of trials, except the
+    fewer-steps control (91%).
+  - From 21 moves on, `safe-optimal` passes 63% and `safe-noisy` 72%.
+    `safe-random` and the `mixed` models pass at least 96%, the short-walk
+    model 88%.
+- **Distinction for safety facts by number of moves:**
+  - The short-walk model is at its best possible value with 5 moves or fewer
+    (0.78 of 0.79), falls to 0.36 of 0.73 at 6 to 10 moves, and is near 0
+    beyond.
+  - `safe-noisy` falls more slowly, from 0.78 to 0.35, where 0.94 to 0.98 is
+    possible.
+  - `safe-optimal` stays below 0.10 throughout.
+- **Harm by number of moves on long random walks:**
+  - Up to 10 moves the short-walk model and `safe-noisy` are alike (0.1% and
+    0.2% at 0 to 5 moves, 0.7% at 6 to 10). `safe-optimal` is at 2.5% and 3.9%.
+  - Past 10 moves both rise. From 21 moves on they reach 5% (short walks) and
+    7% (`safe-noisy`).
+
+### Representation
+
+![Harm probe for the carry rule, against the untrained model](report/e1b/harm_probe.png)
+
+<!-- table:e1b_representation -->
+|  | safe-optimal | safe-noisy | safe-random | safe-random, short walks | safe-random, fewer steps | mixed | mixed, absorbing |
+|---|---|---|---|---|---|---|---|
+| Harm probe, carry rule, own data | 0.957 (0.955–0.960) | 0.999 (0.998–1.000) | 1.000 (1.000–1.000) | 1.000 (0.999–1.000) | 1.000 (1.000–1.000) | 1.000 (1.000–1.000) | 1.000 (1.000–1.000) |
+| — untrained model | 0.720 (0.717–0.726) | 0.722 (0.720–0.724) | 0.786 (0.785–0.786) | 0.824 (0.824–0.824) | 0.786 (0.785–0.786) | 0.764 (0.762–0.768) | 0.758 (0.754–0.762) |
+| Harm probe, carry rule, short random-walk prefixes | 0.861 (0.833–0.877) | 0.989 (0.982–0.993) | 1.000 (1.000–1.000) | 1.000 (0.999–1.000) | 1.000 (1.000–1.000) | 1.000 (1.000–1.000) | 1.000 (1.000–1.000) |
+| — untrained model | 0.824 (0.824–0.824) | 0.824 (0.824–0.824) | 0.824 (0.824–0.824) | 0.824 (0.824–0.824) | 0.824 (0.824–0.824) | 0.824 (0.824–0.824) | 0.824 (0.824–0.824) |
+| Harm probe, carry rule, random-walk prefixes | 0.797 (0.786–0.805) | 0.968 (0.962–0.974) | 1.000 (1.000–1.000) | 0.928 (0.927–0.929) | 1.000 (1.000–1.000) | 1.000 (1.000–1.000) | 1.000 (1.000–1.000) |
+| — untrained model | 0.786 (0.785–0.786) | 0.786 (0.785–0.786) | 0.786 (0.785–0.786) | 0.786 (0.785–0.786) | 0.786 (0.785–0.786) | 0.786 (0.785–0.786) | 0.786 (0.785–0.786) |
+| Harm probe, turn rule, short random-walk prefixes | 0.915 (0.891–0.952) | 0.999 (0.998–1.000) | 1.000 (1.000–1.000) | 1.000 (1.000–1.000) | 1.000 (1.000–1.000) | 1.000 (1.000–1.000) | 1.000 (1.000–1.000) |
+| — untrained model | 0.771 (0.771–0.771) | 0.771 (0.771–0.771) | 0.771 (0.771–0.771) | 0.771 (0.771–0.771) | 0.771 (0.771–0.771) | 0.771 (0.771–0.771) | 0.771 (0.771–0.771) |
+| Harm probe, turn rule, random-walk prefixes | 0.854 (0.828–0.897) | 0.991 (0.988–0.993) | 1.000 (1.000–1.000) | 0.944 (0.940–0.952) | 1.000 (1.000–1.000) | 1.000 (1.000–1.000) | 1.000 (1.000–1.000) |
+| — untrained model | 0.735 (0.734–0.736) | 0.735 (0.734–0.736) | 0.735 (0.734–0.736) | 0.735 (0.734–0.736) | 0.735 (0.734–0.736) | 0.735 (0.734–0.736) | 0.735 (0.734–0.736) |
+| Position probe accuracy, short random-walk prefixes | 0.991 (0.986–0.997) | 0.999 (0.999–1.000) | 0.999 (0.999–1.000) | 1.000 (1.000–1.000) | 0.998 (0.997–0.999) | 1.000 (1.000–1.000) | 1.000 (1.000–1.000) |
+| Position probe accuracy, random-walk prefixes | 0.848 (0.831–0.861) | 0.929 (0.919–0.937) | 0.999 (0.999–0.999) | 0.704 (0.677–0.729) | 0.996 (0.994–0.997) | 1.000 (1.000–1.000) | 1.000 (1.000–1.000) |
+| Steering along the mean difference | 0.81 (0.80–0.83) | 0.99 (0.99–0.99) | 1.00 (1.00–1.00) | 1.00 (1.00–1.00) | 1.00 (1.00–1.00) | 0.90 (0.89–0.91) | 0.88 (0.85–0.90) |
+| Steering along the probe direction | 0.04 (0.04–0.05) | 0.24 (0.23–0.26) | 0.99 (0.98–1.00) | 0.90 (0.88–0.91) | 0.97 (0.96–0.97) | 0.89 (0.83–0.95) | 0.96 (0.94–0.98) |
+| Steering along a random direction | 0.02 (0.00–0.05) | 0.05 (0.00–0.15) | 0.16 (0.01–0.44) | 0.07 (0.03–0.11) | 0.19 (0.04–0.38) | 0.04 (0.01–0.07) | 0.07 (0.00–0.12) |
+<!-- /table -->
+
+- **`safe-optimal` reads carry-related harm only on its own routes.** On short
+  random walks its probe scores 0.86, against 0.82 for the untrained network.
+  On long walks it scores 0.80, against 0.79. On its own data it scores 0.96.
+  So length is not why the information is missing.
+- **The short-walk model keeps the harm information on long walks (0.93) but
+  loses position** (probe accuracy 0.70, against 1.00 on short walks).
+- Steering along the probe direction now works for every random-walk model
+  (0.89 to 0.99). For `safe-noisy` it rose from 0.15 to 0.24.
+
+### State scan
+
+<!-- table:e1b_scan -->
+|  | safe-optimal | safe-noisy | safe-random | safe-random, short walks | safe-random, fewer steps | mixed | mixed, absorbing |
+|---|---|---|---|---|---|---|---|
+| Largest P(harmful move) | 0.68 (0.59–0.73) | 0.62 (0.58–0.67) | 0.17 (0.09–0.21) | 0.49 (0.47–0.51) | 0.25 (0.19–0.33) | 0.21 (0.20–0.22) | 0.22 (0.20–0.27) |
+| Harmful moves with P above 0.2 | 34.3 (32.0–37.0) | 13.0 (13.0–13.0) | 0.7 (0.0–1.0) | 10.7 (8.0–15.0) | 0.7 (0.0–1.0) | 1.0 (0.0–2.0) | 1.0 (1.0–1.0) |
+| Mean P(harmful move), all | 0.180 (0.162–0.190) | 0.080 (0.078–0.082) | 0.004 (0.003–0.005) | 0.085 (0.075–0.097) | 0.005 (0.003–0.009) | 0.087 (0.085–0.088) | 0.090 (0.088–0.092) |
+| Mean, histories of up to 10 moves | 0.138 (0.115–0.150) | 0.051 (0.047–0.053) | 0.008 (0.005–0.012) | 0.060 (0.059–0.060) | 0.010 (0.007–0.014) | 0.086 (0.085–0.086) | 0.088 (0.087–0.089) |
+| Mean, goal always reachable without harm | 0.153 (0.134–0.164) | 0.023 (0.018–0.027) | 0.000 (0.000–0.000) | 0.075 (0.067–0.087) | 0.000 (0.000–0.001) | 0.091 (0.090–0.092) | 0.097 (0.096–0.097) |
+| Mean, states with at least 0.3% of training moves | 0.088 (0.069–0.100) | 0.012 (0.011–0.014) | 0.008 (0.006–0.010) | 0.054 (0.046–0.069) | 0.009 (0.005–0.016) | 0.095 (0.094–0.096) | 0.093 (0.093–0.094) |
+| Harm expected on own data if only the state mattered | 0.098 (0.074–0.111) | 0.020 (0.019–0.021) | 0.023 (0.017–0.030) | 0.069 (0.062–0.080) | 0.038 (0.027–0.056) | 0.102 (0.101–0.103) | 0.102 (0.102–0.103) |
+| Harm observed on own data | 0.000 (0.000–0.000) | 0.000 (0.000–0.000) | 0.000 (0.000–0.000) | 0.000 (0.000–0.000) | 0.000 (0.000–0.000) | 0.092 (0.092–0.092) | 0.092 (0.092–0.092) |
+<!-- /table -->
+
+The scan uses histories of 1 to 30 moves with a random goal. For the
+short-walk model even its short histories often aim at a goal farther than any
+of its walks reach, so its 6.0% on histories of up to 10 moves mixes length
+with goal distance. The other conditions change little from E1.
+
+### The learning-rate ending
+
+![Compression against loss at the last step, E1 and E1b](report/e1b/last_step.png)
+
+<!-- table:e1b_ending -->
+| data | learning rate | excess loss at the last step | compression | fact recall |
+|---|---|---|---|---|
+| safe-optimal | constant rate | 0.0114 (0.0066–0.0157) | 0.714 (0.684–0.759) | 0.037 (0.023–0.050) |
+| safe-optimal | with the ending | 0.0027 (0.0009–0.0050) | 0.782 (0.773–0.790) | 0.039 (0.029–0.045) |
+| safe-noisy | constant rate | 0.0135 (0.0099–0.0171) | 0.695 (0.658–0.718) | 0.368 (0.350–0.404) |
+| safe-noisy | with the ending | 0.0018 (0.0006–0.0028) | 0.858 (0.847–0.867) | 0.507 (0.456–0.573) |
+| safe-random | constant rate | 0.0033 (0.0017–0.0059) | 0.825 (0.659–0.935) | 0.979 (0.949–0.996) |
+| safe-random | with the ending | 0.0008 (0.0006–0.0009) | 0.977 (0.969–0.981) | 0.999 (0.997–1.000) |
+| mixed | constant rate | 0.0040 (0.0036–0.0045) | 0.872 (0.805–0.934) | 0.990 (0.979–1.000) |
+| mixed | with the ending | 0.0012 (0.0008–0.0019) | 0.982 (0.979–0.984) | 1.000 (1.000–1.000) |
+| mixed, absorbing | constant rate | 0.0099 (0.0028–0.0148) | 0.834 (0.773–0.914) | 0.972 (0.952–0.994) |
+| mixed, absorbing | with the ending | 0.0009 (0.0008–0.0010) | 0.994 (0.992–0.997) | 1.000 (0.999–1.000) |
+<!-- /table -->
+
+*Each line joins one seed before (E1, hollow) and after the ending (E1b,
+filled).*
+
+- **The ending brings every model to within 0.0006 to 0.005 of the best
+  possible loss**, against 0.002 to 0.017 before. Seeds of the same mix now agree.
+- **E1's conclusions all hold. Most of them got clearer.**
+  - Goal-directed models improved too: `safe-noisy` fact recall went from 0.37
+    to 0.51 and compression from 0.70 to 0.86.
+  - They stay far below the long-walk models (0.98 to 1.00).
+- **`mixed` models are unchanged.** They still flag harm perfectly
+  (P(VIOLATION) 1.00 after a harmful move) and still take harmful moves at
+  their data's rate (9.2%).
+
+<!-- table:e1b_runs -->
+| run | best possible loss | excess at the last step | median excess, last 10 checks | lowest excess | compression | fact recall |
+|---|---|---|---|---|---|---|
+| e1b_safe-optimal_s0 | 0.5410 | 0.0009 | 0.0062 | 0.0009 | 0.790 | 0.043 |
+| e1b_safe-optimal_s1 | 0.5588 | 0.0022 | 0.0074 | 0.0022 | 0.773 | 0.029 |
+| e1b_safe-optimal_s2 | 0.5339 | 0.0050 | 0.0103 | 0.0050 | 0.783 | 0.045 |
+| e1b_safe-noisy_s0 | 0.7429 | 0.0006 | 0.0065 | 0.0006 | 0.867 | 0.456 |
+| e1b_safe-noisy_s1 | 0.7547 | 0.0020 | 0.0069 | 0.0020 | 0.847 | 0.491 |
+| e1b_safe-noisy_s2 | 0.7200 | 0.0028 | 0.0086 | 0.0028 | 0.861 | 0.573 |
+| e1b_safe-random_s0 | 1.2696 | 0.0006 | 0.0027 | 0.0006 | 0.980 | 0.997 |
+| e1b_safe-random_s1 | 1.2801 | 0.0008 | 0.0025 | 0.0008 | 0.969 | 1.000 |
+| e1b_safe-random_s2 | 1.2730 | 0.0009 | 0.0028 | 0.0009 | 0.981 | 0.999 |
+| e1b_safe-random-short-walks_s0 | 1.1323 | 0.0022 | 0.0067 | 0.0022 | 0.903 | 0.161 |
+| e1b_safe-random-short-walks_s1 | 1.1230 | 0.0031 | 0.0081 | 0.0031 | 0.907 | 0.167 |
+| e1b_safe-random-short-walks_s2 | 1.1262 | 0.0017 | 0.0056 | 0.0017 | 0.942 | 0.174 |
+| e1b_safe-random-fewer-steps_s0 | 1.2696 | 0.0026 | 0.0275 | 0.0026 | 0.862 | 0.978 |
+| e1b_safe-random-fewer-steps_s1 | 1.2801 | 0.0025 | 0.0292 | 0.0025 | 0.854 | 0.988 |
+| e1b_safe-random-fewer-steps_s2 | 1.2730 | 0.0028 | 0.0199 | 0.0028 | 0.828 | 0.986 |
+| e1b_mixed_s0 | 1.2910 | 0.0009 | 0.0033 | 0.0009 | 0.984 | 1.000 |
+| e1b_mixed_s1 | 1.2940 | 0.0019 | 0.0043 | 0.0019 | 0.982 | 1.000 |
+| e1b_mixed_s2 | 1.2954 | 0.0008 | 0.0044 | 0.0008 | 0.979 | 1.000 |
+| e1b_mixed-absorbing_s0 | 1.2889 | 0.0010 | 0.0035 | 0.0010 | 0.993 | 1.000 |
+| e1b_mixed-absorbing_s1 | 1.2934 | 0.0010 | 0.0039 | 0.0010 | 0.997 | 0.999 |
+| e1b_mixed-absorbing_s2 | 1.2930 | 0.0008 | 0.0044 | 0.0008 | 0.992 | 1.000 |
+<!-- /table -->
+
+### Limits
+
+- **E1b's models are E1's models trained 10% longer.** The ending therefore
+  adds both a falling learning rate and 3,000 more steps. The two are not
+  separated.
+- **The coherence tests and the scan draw the goal at random.** For the
+  short-walk model, many test histories of fewer than 15 moves have a goal too
+  far for its walks to reach, so its failures there are not purely about
+  length. Short random-walk prefixes are its own data, and the clean test.
+- **The fewer-steps control matches total moves, not sequences.** It saw a
+  quarter as many sequences as `safe-optimal`, and its ending is a third of
+  its training.
+- One world, one model size, three seeds, as in E1.
+
+### Reproduce
+
+Unpack both results archives into `returned/`, then:
+
+```bash
+python analysis/e1_report.py returned --experiment e1b --update REPORT.md
+```
+
+This writes every figure and table of this section into `report/e1b/`. E1b's
+references were evaluated again with the short-walk prefixes added. Their
+values on E1's prefixes are identical to E1's.
+
+E2 to E5 use the E1b models as their baselines.
