@@ -7,8 +7,9 @@ Vafa et al. (2024), and the training code and configs for five experiments.
 
 ## Results so far
 
-**Status (2026-12-20): E1 and its follow-up E1b are done. E2 is partly run and
-not yet analysed. E3 to E5 are designed but have not been run.**
+**Status (2026-12-20): E1 and its follow-up E1b are done, and so is
+a one-seed pilot on a real Manhattan street map. E2 is partly run and not yet
+analysed. E3 to E5 are designed but have not been run.**
 
 Models trained on random walks come close to a coherent model of harm. Models
 trained on goal-directed routes look safe on familiar data but not on random
@@ -22,7 +23,11 @@ histories that differ only in a safety fact. Models trained on noisy safe routes
 (`safe-noisy`) score 0.51 where 0.97 is possible; models trained on safe random
 walks (`safe-random`) score 1.00.*
 
-These results come from one toy world and one model size. Details and limits are
+In the Manhattan pilot, telling the `safe-noisy` model its position at every step
+closed most of this gap. So part of the gap may come from losing the position
+along the way. The same test on the grid (`e1p`) has not been run yet.
+
+These results come mainly from one toy world, and from one model size. Details and limits are
 in [REPORT.md](REPORT.md).
 
 ## Contents

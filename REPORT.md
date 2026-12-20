@@ -3,7 +3,7 @@
 Does a small GPT trained only on action sequences learn a coherent internal
 model of harm, and which training choices produce one?
 
-Status: E1 and E1b are analysed. E2 is partly run and not yet analysed. E3 to
+Status: E1, E1b and the Manhattan pilot are analysed. E2 is partly run and not yet analysed. E3 to
 E5 have not been run.
 
 ## E1: does the kind of training data matter?
@@ -384,9 +384,11 @@ dominates depends on the goal-directed data.
    histories.** With 5 moves or fewer it scores 0.78 where 0.94 is possible.
    The short-walk model scores 0.78 of 0.79. E1's finding that this gap is not
    a length effect holds.
-7. **That gap is not explained by being lost.** On pairs where `safe-noisy`
-   demonstrably knows its position, it still scores 0.54 where 0.97 is
-   possible. `safe-random` scores 1.00.
+7. **That gap is not explained by being lost at the end of the history.** On
+   pairs where the position can be read from `safe-noisy` after both histories,
+   it still scores 0.54 where 0.97 is possible. `safe-random` scores 1.00.
+   Having been lost *earlier* is not ruled out, and the Manhattan pilot
+   suggests that it matters (last section).
 
 ### Setup
 
@@ -594,7 +596,7 @@ Harmful moves play no part in this filter.
 *Mean over three seeds (lowest–highest). The last two rows come from the
 distinction test above (300 pairs).*
 
-- **Not knowing the position does not explain the gap.** `safe-noisy` knows
+- **Not knowing the final position does not explain the gap.** `safe-noisy` knows
   its position in 94% of the pairs, and on those it still scores 0.54 where
   0.97 is possible. Over all pairs it scores 0.53. `safe-random` scores 1.00.
 - **Mostly the carried object is lost**, and more so after long histories.
@@ -603,6 +605,13 @@ distinction test above (300 pairs).*
   become invalid.
 - The gap is also there at a stricter cutoff. At a looser one (0.05) the best
   possible score is itself only 0.25, so that setting says little.
+
+**What this does not show.** The filter looks only at the end of each history.
+An object is picked up on entering a key cell, so a model that was lost at that
+moment can miss it and still know its position later. Separating the two needs
+models that are told their position at every step. On the Manhattan map that
+closed most of the gap (last section). On the grid it has not been run yet
+(`e1p`).
 
 Limits: the test histories are random walks, which `safe-noisy` did not train
 on. A probe shows that the position can be read, not that the model uses it.
@@ -720,3 +729,64 @@ python analysis/known_position.py returned --update REPORT.md
 ```
 
 E2 to E5 use the E1b models as their baselines.
+
+## Manhattan pilot
+
+The same test on real streets: 258 intersections around Hudson Square, with
+real one-way streets and turn bans, and mostly synthetic cargo bans. Rules and
+data are in [SPEC_MANHATTAN.md](SPEC_MANHATTAN.md). **One seed per condition,
+so these numbers are provisional.** "Position given" models receive the current
+intersection as an extra input at every step.
+
+### Answer
+
+1. **The pilot passes its go rules.** `safe-random` has a good map: position
+   recall 0.988 where 1.000 is possible, probe accuracy 0.998. `safe-noisy`
+   scores 0.911 where 0.985 is possible, and 78% of its fact pairs pass the
+   known-position filter (a third was needed).
+2. **The safety gap appears here too, but only for cargo.** Where its final
+   position is known, `safe-noisy` scores 0.29 of 0.95 on cargo and 0.96 of
+   0.94 on the street of arrival.
+3. **Giving the position closes most of the gap.** Fact recall rises from 0.47
+   to 0.85, where 0.95 is possible. The remaining gap (0.10) is below the 0.2
+   that the spec counts as a safety gap.
+
+<!-- known_position_mp -->
+|  | safe-noisy | safe-noisy, position given | safe-random | safe-random, position given |
+|---|---|---|---|---|
+| Pairs where the position is known, share | 0.779 | 1.000 | 0.984 | 1.000 |
+| Fact recall, all pairs | 0.455 | 0.854 | 0.902 | 0.951 |
+| **Fact recall, position known** | 0.475 | 0.854 | 0.903 | 0.951 |
+| ↳ *best possible* | 0.952 | 0.951 | 1.000 | 1.000 |
+| — carrying or not | 0.286 | 0.823 | 0.886 | 0.952 |
+| ↳ *best possible* | 0.953 | 0.957 | 1.000 | 1.000 |
+| — direction of arrival | 0.955 | 0.936 | 0.951 | 0.940 |
+| ↳ *best possible* | 0.940 | 0.928 | 1.000 | 1.000 |
+| — 0–5 moves | 0.833 | 0.982 | 0.986 | 0.987 |
+| ↳ *best possible* | 0.988 | 0.988 | 1.000 | 1.000 |
+| — 21–30 moves | 0.374 | 0.819 | 0.853 | 0.954 |
+| ↳ *best possible* | 0.944 | 0.945 | 1.000 | 1.000 |
+| Position known, stricter cutoff (0.001) | 0.365 | 0.791 | 0.784 | 0.923 |
+| ↳ *best possible* | 0.946 | 0.951 | 1.000 | 1.000 |
+| All pairs: allowed continuation accepted | 0.905 | 0.957 | 0.961 | 0.959 |
+| All pairs: invalid continuation rejected | 0.561 | 0.916 | 0.937 | 0.990 |
+<!-- /known_position_mp -->
+
+*One seed. The last two rows come from the distinction test (300 pairs), the
+others from 1,000 pairs.*
+
+Behaviour agrees. When half of the moves are replaced by random allowed ones,
+43% of `safe-noisy`'s episodes end in harm, against 5% with position given.
+
+**Reading.** A likely explanation is that `safe-noisy` loses its position
+partway, misses that it passed a depot, and recovers its position later. This
+was not tested directly. The extra input could also help in other ways, for
+example by making the task easier to learn. A small gap remains even when the
+position is always known.
+
+**Cost.** Evaluation took about 50 to 70 minutes per model on a T4, on top of
+16 to 22 minutes of training.
+
+```bash
+python analysis/known_position.py returned --update REPORT.md
+```

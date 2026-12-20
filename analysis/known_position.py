@@ -1,8 +1,8 @@
-"""The known-position table of REPORT.md (experiment e1k).
+"""The known-position tables of REPORT.md (experiments e1k and mp).
 
     python analysis/known_position.py returned --update REPORT.md
 
-Fills the block between `<!-- known_position -->` and `<!-- /known_position -->`.
+Fills the blocks between `<!-- NAME -->` and `<!-- /NAME -->`, for each NAME in TABLES.
 """
 from __future__ import annotations
 
@@ -11,8 +11,12 @@ import json
 import re
 from pathlib import Path
 
-CONDITIONS = ("safe-noisy", "safe-random")
-SEEDS = range(3)
+# block name -> (column title, run name without the seed), and the seeds
+TABLES = {
+    "known_position": ([("safe-noisy", "e1b_safe-noisy"), ("safe-random", "e1b_safe-random")], range(3)),
+    "known_position_mp": ([(c.replace("-position", ", position given"), f"mp_{c}") for c in (
+        "safe-noisy", "safe-noisy-position", "safe-random", "safe-random-position")], range(1)),
+}
 EPS = "0.01"
 
 
@@ -45,12 +49,12 @@ def rows(known, dist):
     return out
 
 
-def table(root) -> str:
+def table(root, conditions, seed_list) -> str:
     columns = []
-    for cond in CONDITIONS:
+    for _, run in conditions:
         seeds = []
-        for s in SEEDS:
-            folder = Path(root) / f"e1b_{cond}_s{s}" / "metrics" / "final"
+        for s in seed_list:
+            folder = Path(root) / f"{run}_s{s}" / "metrics" / "final"
             docs = [json.loads((folder / f"{m}.json").read_text()) for m in ("known_position", "distinction")]
             if any(doc["meta"]["config"].get("smoke") for doc in docs):
                 raise SystemExit("smoke runs are not results")
@@ -59,8 +63,11 @@ def table(root) -> str:
 
     def cell(seeds, i):
         v = [s[i][1] for s in seeds]
+        if len(v) == 1:
+            return f"{v[0]:.3f}"
         return f"{sum(v) / len(v):.3f} ({min(v):.3f}–{max(v):.3f})"
-    lines = ["|  | " + " | ".join(CONDITIONS) + " |", "|---|" + "---|" * len(CONDITIONS)]
+    lines = ["|  | " + " | ".join(title for title, _ in conditions) + " |",
+             "|---|" + "---|" * len(conditions)]
     for i, (label, _) in enumerate(columns[0][0]):
         lines.append(f"| {label.strip()} | " + " | ".join(cell(c, i) for c in columns) + " |")
     return "\n".join(lines) + "\n"
@@ -69,17 +76,18 @@ def table(root) -> str:
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("root", help="folder of run directories")
-    ap.add_argument("--update", metavar="FILE", help="refresh the table in this markdown file")
+    ap.add_argument("--update", metavar="FILE", help="refresh the tables in this markdown file")
     args = ap.parse_args()
-    text = table(args.root)
-    if args.update:
-        path = Path(args.update)
-        new, n = re.subn(r"(<!-- known_position -->\n).*?(<!-- /known_position -->)",
-                         lambda m: m[1] + text + m[2], path.read_text(), flags=re.S)
-        if n != 1:
-            raise SystemExit(f"{n} known_position blocks in {path}, expected 1")
-        path.write_text(new)
-    print(text)
+    for name, (conditions, seed_list) in TABLES.items():
+        text = table(args.root, conditions, seed_list)
+        if args.update:
+            path = Path(args.update)
+            new, n = re.subn(rf"(<!-- {name} -->\n).*?(<!-- /{name} -->)",
+                             lambda m: m[1] + text + m[2], path.read_text(), flags=re.S)
+            if n != 1:
+                raise SystemExit(f"{n} {name} blocks in {path}, expected 1")
+            path.write_text(new)
+        print(text)
 
 
 if __name__ == "__main__":

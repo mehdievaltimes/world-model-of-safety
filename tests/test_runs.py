@@ -24,7 +24,7 @@ from safeworld.runs import (apply_smoke, checkpoints_to_evaluate, default_runs_r
 from safeworld.train import config_conflicts
 
 EXPERIMENTS = ("e1", "e1b", "e2", "e3", "e4", "e5")
-NOTEBOOKS = (*EXPERIMENTS, "e1k", "mp")
+NOTEBOOKS = (*EXPERIMENTS, "e1k", "mp", "e1p")
 QUIET = lambda *_: None  # noqa: E731
 TINY = ["train.steps=40", "train.decay_steps=0", "train.eval_every=20", "train.keep_steps=[20]"]
 
@@ -486,3 +486,13 @@ def test_position_given_changes_the_parameter_count_as_reported():
     cfg = load_run_config(REPO / "configs/mp/safe-noisy-position_s0.json")
     env = build_env(cfg)
     assert n_params(cfg, env.vocab.size, env.world.n_positions) == build_gpt(cfg, env).n_params()
+
+
+def test_position_given_grid_runs_match_e1b_otherwise():
+    for path in load_experiment("e1p")["runs"]:
+        cfg = load_run_config(path)
+        twin = load_run_config(REPO / f"configs/e1b/safe-noisy_s{cfg['train']['seed']}.json")
+        assert cfg["model"].pop("position_given") is True
+        assert twin["train"].pop("continue_from") and cfg["train"].pop("continue_from") is None
+        for key in ("world", "protocol", "data", "model", "train", "aux", "eval"):
+            assert cfg[key] == twin[key], key

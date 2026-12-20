@@ -1,0 +1,6 @@
+{
+  "base": "../e1b/base.json",
+  "model": {
+    "position_given": true
+  }
+}

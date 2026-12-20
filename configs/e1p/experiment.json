@@ -1,0 +1,13 @@
+{
+  "name": "e1p",
+  "description": "E1b's noisy-route models trained again on the grid, this time told their position at every step. If they keep track of the safety facts, the gap seen in E1b comes from losing the position somewhere along the history.",
+  "runs": [
+    "safe-noisy-position_s0.json",
+    "safe-noisy-position_s1.json",
+    "safe-noisy-position_s2.json"
+  ],
+  "extra_metrics": [
+    "known_position"
+  ],
+  "references": []
+}

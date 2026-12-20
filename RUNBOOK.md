@@ -48,14 +48,19 @@ control, 1.0 for the control with fewer steps.
 
 ### Manhattan pilot and the known-position check
 
-`mp.ipynb` trains the four pilot models of `SPEC_MANHATTAN.md`: about 3 hours on
-a T4 (estimate; evaluation on this map has not been timed). If only the first
+`mp.ipynb` trains the four pilot models of `SPEC_MANHATTAN.md` (done). Measured
+on a Kaggle T4: 16 to 22 minutes of training and about 50 to 70 of evaluation per
+model, so about 5 hours. If only the first
 two runs exist from an earlier session, run it again with the same runs folder:
 it adds the missing runs and the `known_position` metric.
 
 `e1k.ipynb` trains nothing. It adds `known_position` to six E1b runs, so it must
 run where E1b's checkpoints are: the same Google Drive, or Kaggle with E1b's
 output attached. The list it prints first must show those runs as `done`.
+
+`e1p.ipynb` trains E1b's three `safe-noisy` models again with the position given
+at every step. It needs no earlier runs, so it works on a fresh Kaggle or Colab
+session. About 2 hours on a T4 (estimate, from the grid timings above).
 
 ### Running E1b
 

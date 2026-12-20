@@ -126,7 +126,8 @@ position-given runs train at the same speed:
 - 33,000 steps: about **12.5 hours**.
 - 66,000 steps, if the larger map needs them: about **19 hours**.
 
-Evaluation time on this map is not measured.
+Measured in the pilot: evaluation takes about 50 to 70 minutes per run, not 15
+to 18. At 33,000 steps that makes about **22 hours** for 18 runs and **15** for 12.
 
 ## 7. Pilot: go or no-go
 
@@ -152,6 +153,11 @@ map, do not run the experiment.** It would only repeat Vafa's finding and say
 nothing about safety. Meeting point 2 only through position given still allows
 a run, but with the narrower claim.
 
+**Outcome (2026-12-20): both hold.** Position recall of `safe-random` is 0.988 of
+1.000 and its probe accuracy 0.998; 78% of `safe-noisy`'s fact pairs pass the
+filter. But giving the position closes most of the safety gap (`REPORT.md`, last
+section), so run the same test on the grid (`e1p`) before the full experiment.
+
 ## 8. Open points
 
 **Your choices:** (1) accept synthetic cargo rules, or test turn bans only;
@@ -159,7 +165,6 @@ a run, but with the narrower claim.
 
 **Decided by the user:** the position-given runs are included.
 
-**Not settled:** training steps needed, evaluation time, best possible scores on
-this map, and whether OSM tags match the street signs.
+**Not settled:** whether OSM tags match the street signs.
 
 Map data © OpenStreetMap contributors, ODbL; keep a dated copy of the extract.

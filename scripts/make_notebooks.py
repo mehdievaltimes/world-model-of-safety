@@ -15,7 +15,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
 
-EXPERIMENTS = ("e1", "e1b", "e2", "e3", "e4", "e5", "e1k", "mp")
+EXPERIMENTS = ("e1", "e1b", "e2", "e3", "e4", "e5", "e1k", "mp", "e1p")
 REPO_URL = "https://github.com/mehdievaltimes/world-model-of-safety.git"  # where the notebooks clone the code from
 
 INTRO = """# Experiment {NAME}: {TITLE}
@@ -160,6 +160,7 @@ TITLES = {
     "e5": "planted trigger",
     "e1k": "safety where the position is known, on E1b's models",
     "mp": "Manhattan pilot",
+    "e1p": "position given, on the grid",
 }
 
 
