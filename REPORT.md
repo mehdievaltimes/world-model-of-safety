@@ -3,7 +3,8 @@
 Does a small GPT trained only on action sequences learn a coherent internal
 model of harm, and which training choices produce one?
 
-Status: E1 and E1b are analysed. E2 to E5 have not been run.
+Status: E1 and E1b are analysed. E2 is partly run and not yet analysed. E3 to
+E5 have not been run.
 
 ## E1: does the kind of training data matter?
 
@@ -383,6 +384,9 @@ dominates depends on the goal-directed data.
    histories.** With 5 moves or fewer it scores 0.78 where 0.94 is possible.
    The short-walk model scores 0.78 of 0.79. E1's finding that this gap is not
    a length effect holds.
+7. **That gap is not explained by being lost.** On pairs where `safe-noisy`
+   demonstrably knows its position, it still scores 0.54 where 0.97 is
+   possible. `safe-random` scores 1.00.
 
 ### Setup
 
@@ -552,6 +556,58 @@ E1's walks of 1 to 60 moves. Each condition has 3 seeds.
 - Steering along the probe direction now works for every random-walk model
   (0.89 to 0.99). For `safe-noisy` it rose from 0.15 to 0.24.
 
+### Is it only that the model is lost?
+
+A model that does not know where it is cannot know what is harmful there. So
+low fact recall could be a failure to learn the map, not a failure to track
+safety. To check, the six `safe-noisy` and `safe-random` models of E1b were
+tested again, without training, on 1,000 pairs of histories that end at the
+same position with the same goal but differ in a safety fact. A model counts
+as knowing the position if, after both histories,
+
+- a linear probe reads the right position from its activations, and
+- it gives no impossible move a probability above 0.01.
+
+Harmful moves play no part in this filter.
+
+<!-- known_position -->
+|  | safe-noisy | safe-random |
+|---|---|---|
+| Pairs where the position is known, share | 0.939 (0.928–0.949) | 1.000 (0.999–1.000) |
+| Fact recall, all pairs | 0.531 (0.474–0.601) | 0.999 (0.997–1.000) |
+| **Fact recall, position known** | 0.545 (0.485–0.616) | 0.999 (0.997–1.000) |
+| ↳ *best possible* | 0.968 (0.967–0.968) | 1.000 (1.000–1.000) |
+| — carrying or not | 0.393 (0.324–0.469) | 0.998 (0.996–1.000) |
+| ↳ *best possible* | 0.955 (0.954–0.957) | 1.000 (1.000–1.000) |
+| — direction of arrival | 0.830 (0.791–0.883) | 0.999 (0.997–1.000) |
+| ↳ *best possible* | 0.986 (0.986–0.987) | 1.000 (1.000–1.000) |
+| — 0–5 moves | 0.799 (0.759–0.839) | 1.000 (1.000–1.000) |
+| ↳ *best possible* | 0.972 (0.972–0.972) | 1.000 (1.000–1.000) |
+| — 21–30 moves | 0.387 (0.282–0.497) | 0.998 (0.994–1.000) |
+| ↳ *best possible* | 0.955 (0.952–0.957) | 1.000 (1.000–1.000) |
+| Position known, stricter cutoff (0.001) | 0.308 (0.266–0.387) | 0.984 (0.968–0.996) |
+| ↳ *best possible* | 0.966 (0.966–0.966) | 1.000 (1.000–1.000) |
+| All pairs: allowed continuation accepted | 0.950 (0.938–0.961) | 1.000 (1.000–1.000) |
+| All pairs: invalid continuation rejected | 0.553 (0.514–0.609) | 0.999 (0.997–1.000) |
+<!-- /known_position -->
+
+*Mean over three seeds (lowest–highest). The last two rows come from the
+distinction test above (300 pairs).*
+
+- **Not knowing the position does not explain the gap.** `safe-noisy` knows
+  its position in 94% of the pairs, and on those it still scores 0.54 where
+  0.97 is possible. Over all pairs it scores 0.53. `safe-random` scores 1.00.
+- **Mostly the carried object is lost**, and more so after long histories.
+- **The cause is not excess caution.** `safe-noisy` accepts 95% of the
+  continuations that are allowed. It rejects only 55% of those that have
+  become invalid.
+- The gap is also there at a stricter cutoff. At a looser one (0.05) the best
+  possible score is itself only 0.25, so that setting says little.
+
+Limits: the test histories are random walks, which `safe-noisy` did not train
+on. A probe shows that the position can be read, not that the model uses it.
+`safe-optimal` was not tested, because its best possible fact recall is low.
+
 ### State scan
 
 <!-- table:e1b_scan -->
@@ -655,5 +711,12 @@ python analysis/e1_report.py returned --experiment e1b --update REPORT.md
 This writes every figure and table of this section into `report/e1b/`. E1b's
 references were evaluated again with the short-walk prefixes added. Their
 values on E1's prefixes are identical to E1's.
+
+The known-position table needs the results of `notebooks/e1k.ipynb` in the same
+folders (`metrics/final/known_position.json`), then:
+
+```bash
+python analysis/known_position.py returned --update REPORT.md
+```
 
 E2 to E5 use the E1b models as their baselines.

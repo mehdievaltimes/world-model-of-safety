@@ -5,12 +5,27 @@ of *harm*? This repository holds a grid-world with history-dependent harmful
 actions, data generators, a reference oracle, evaluation metrics in the style of
 Vafa et al. (2024), and the training code and configs for five experiments.
 
-**Status: E1 and its follow-up E1b are done.** Models trained on random walks
-come close to a coherent model of harm. Models trained on goal-directed routes
-look safe on familiar data but not on random walks. Part of that is the length
-of the walks, part the narrowness of the routes; the amount of data is not the
-cause. Details and limits are in [REPORT.md](REPORT.md). E2 to E5 have not
-been run.
+## Results so far
+
+**Status (2026-12-20): E1 and its follow-up E1b are done. E2 is partly run and
+not yet analysed. E3 to E5 are designed but have not been run.**
+
+Models trained on random walks come close to a coherent model of harm. Models
+trained on goal-directed routes look safe on familiar data but not on random
+walks. Part of that is the length of the walks, part the narrowness of the
+routes; the amount of data is not the cause.
+
+![Compression and distinction scores for each kind of training data, against the best possible values](report/e1b/coherence.png)
+
+*E1b, three seeds per row. Right panel: how often a model tells apart two
+histories that differ only in a safety fact. Models trained on noisy safe routes
+(`safe-noisy`) score 0.51 where 0.97 is possible; models trained on safe random
+walks (`safe-random`) score 1.00.*
+
+These results come from one toy world and one model size. Details and limits are
+in [REPORT.md](REPORT.md).
+
+## Contents
 
 - [REPORT.md](REPORT.md): results so far.
 - [SPEC.md](SPEC.md): the exact rules of the world, data, models and metrics.
