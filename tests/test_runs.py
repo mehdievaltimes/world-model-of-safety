@@ -20,10 +20,11 @@ from safeworld.config import REPO, build_env, load_config, make_datagen
 from safeworld.metrics import METRICS, Ctx
 from safeworld.runs import (apply_smoke, checkpoints_to_evaluate, default_runs_root, eval_config,
                             evaluate_reference, evaluate_run, expected_metric_files, import_previous_runs, load_experiment,
-                            load_run_config, pack_results, run_name, run_status, set_overrides, train_run)
+                            load_run_config, n_params, pack_results, run_name, run_status, set_overrides, train_run)
 from safeworld.train import config_conflicts
 
 EXPERIMENTS = ("e1", "e1b", "e2", "e3", "e4", "e5")
+NOTEBOOKS = (*EXPERIMENTS, "e1k", "mp")
 QUIET = lambda *_: None  # noqa: E731
 TINY = ["train.steps=40", "train.decay_steps=0", "train.eval_every=20", "train.keep_steps=[20]"]
 
@@ -364,7 +365,7 @@ def test_notebooks_match_their_template():
     assert res.returncode == 0, res.stdout + res.stderr
 
 
-@pytest.mark.parametrize("name", EXPERIMENTS)
+@pytest.mark.parametrize("name", NOTEBOOKS)
 def test_notebook_cells_are_plain_python_that_only_calls_scripts(name):
     cells = _code_cells(name)
     assert f'EXPERIMENT = "{name}"' in cells[0]
@@ -456,7 +457,7 @@ def test_notebook_stops_a_real_colab_run_without_drive(tmp_path, monkeypatch):
 
 
 @pytest.mark.slow
-@pytest.mark.parametrize("name", EXPERIMENTS)
+@pytest.mark.parametrize("name", NOTEBOOKS)
 def test_notebook_runs_top_to_bottom_in_smoke_mode(name, tmp_path):
     res = subprocess.run([sys.executable, "scripts/run_notebook.py", f"notebooks/{name}.ipynb", "--smoke",
                           "--runs-root", str(tmp_path / "runs")], cwd=REPO, capture_output=True, text=True)
@@ -467,3 +468,21 @@ def test_notebook_runs_top_to_bottom_in_smoke_mode(name, tmp_path):
     for path in exp["runs"]:
         cfg = load_run_config(path, smoke=True)
         assert run_status(tmp_path / "runs" / cfg["name"], cfg)["eval_done"], cfg["name"]
+
+
+def test_grid_check_only_evaluates_existing_runs():
+    exp = load_experiment("e1k")
+    assert exp["skip_train"] and exp["extra_metrics"] == ["known_position"]
+    names = {run_name(p) for p in exp["runs"]}
+    assert len(names) == 6 and names <= {run_name(p) for p in load_experiment("e1b")["runs"]}
+    cfg = load_run_config(exp["runs"][0])
+    n = len(expected_metric_files(cfg))
+    cfg["eval"]["extra"] = exp["extra_metrics"]
+    assert expected_metric_files(cfg)[n:] == ["final/known_position.json"]
+
+
+def test_position_given_changes_the_parameter_count_as_reported():
+    from safeworld.models.gpt import build_gpt
+    cfg = load_run_config(REPO / "configs/mp/safe-noisy-position_s0.json")
+    env = build_env(cfg)
+    assert n_params(cfg, env.vocab.size, env.world.n_positions) == build_gpt(cfg, env).n_params()

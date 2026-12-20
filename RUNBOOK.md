@@ -46,6 +46,17 @@ files: 4.8 for the 15 continued runs (2 minutes of training and 15 to 18 of
 evaluation each, one test source more than in E1), 1.8 for the short-walk
 control, 1.0 for the control with fewer steps.
 
+### Manhattan pilot and the known-position check
+
+`mp.ipynb` trains the four pilot models of `SPEC_MANHATTAN.md`: about 3 hours on
+a T4 (estimate; evaluation on this map has not been timed). If only the first
+two runs exist from an earlier session, run it again with the same runs folder:
+it adds the missing runs and the `known_position` metric.
+
+`e1k.ipynb` trains nothing. It adds `known_position` to six E1b runs, so it must
+run where E1b's checkpoints are: the same Google Drive, or Kaggle with E1b's
+output attached. The list it prints first must show those runs as `done`.
+
 ### Running E1b
 
 Run `e1b.ipynb` where E1's runs are: on Colab with the same Google Drive, or on

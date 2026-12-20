@@ -19,5 +19,19 @@
     "n_steer_sites": 60,
     "alphas": [-1, 1]
   },
-  "scan": {"n_per_state": 6, "prefix_moves": [1, 12]}
+  "scan": {"n_per_state": 6, "prefix_moves": [1, 12]},
+  "known_position": {
+    "n_trials": 40,
+    "depth": 4,
+    "eps": [
+      0.01
+    ],
+    "prefix_moves": [
+      1,
+      12
+    ],
+    "n_probe_prefixes": 300,
+    "sites_per_prefix": 4,
+    "probe_iters": 40
+  }
 }

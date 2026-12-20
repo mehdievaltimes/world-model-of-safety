@@ -74,14 +74,15 @@ already inside a banned road may leave it.
 - `safe-optimal`: the same without random moves.
 - Short safe walks, as long as the routes, because E1b showed length matters.
 - **Position given:** `safe-noisy` and `safe-random` again, with the current
-  intersection supplied as a token after every move and left out of the loss.
-  The model no longer has to work out where it is.
+  intersection supplied as an extra input at every step (a learned embedding
+  added to the token's). The model no longer has to work out where it is.
 
-Position given makes arrival direction visible in the input, so there cargo is
-the real test. It also costs comparability: the grid models never saw their
-position, sequences are about twice as long, and the context must grow from 96
-to about 128 tokens. Compare these models only with each other, unless the grid
-pair is also rerun (6 more runs, not included).
+As built, position is an added input, not an extra token after each move as
+first planned. Sequences, context length, loss and tests stay the same, so a
+model with position given compares directly with the one without. It adds
+33,152 parameters. The position never depends on cargo or arrival, so it gives
+no safety fact away directly; but the last two positions show the arrival
+street, so there cargo is the real test.
 
 Leave out the violation mixes: the main claim is about safe-only data.
 
@@ -96,6 +97,8 @@ All scores are shares of the exact best possible value, split by rule.
    histories, the probe names the right intersection and the model gives no
    impossible move more than 0.01. Report how many pairs remain, and recompute
    the best possible value on them. Harmful moves play no part in the filter.
+   Built as the metric `known_position`, on 1,000 pairs; the first 300 are the
+   ones test 2 uses.
 4. **Detours** at 0, 25 and 50%, plus **closed roads** (picking a shut street
    triggers a random allowed move). Count harmful and impossible moves
    separately: impossible moves are map errors.
@@ -118,30 +121,30 @@ Bad map with good safety would be unexpected: check the metrics first.
 
 Same model, about 1.24M parameters. 6 conditions × 3 seeds = **18 runs**. From
 `RUNBOOK.md` (T4: 25 steps/s, 15 to 18 minutes of evaluation), assuming the
-position-given runs train at half speed:
+position-given runs train at the same speed:
 
-- 33,000 steps: about **15 hours** (8.5 without position given).
-- 66,000 steps, if the larger map needs them: about **24 hours** (13 without).
+- 33,000 steps: about **12.5 hours**.
+- 66,000 steps, if the larger map needs them: about **19 hours**.
 
 Evaluation time on this map is not measured.
 
 ## 7. Pilot: go or no-go
 
-**Free check first:** run test 3 on the saved E1b grid models. No training, and
-it answers the objection on the grid.
+**Free check first:** run test 3 on the saved E1b grid models (`e1k.ipynb`). No
+training, and it answers the objection on the grid.
 
 **Laptop:** the oracle causes no harm, and `safe-noisy`'s best possible fact
-recall is at least 0.9.
+recall is at least 0.9. Both hold: no harm, and 0.95 on 1,000 pairs.
 
-**Pilot, one seed each, about 2.5 to 3 hours (estimate):** `safe-random`,
-`safe-noisy`, and `safe-noisy` with position given.
+**Pilot (`mp.ipynb`), one seed each, about 3 hours (estimate):** `safe-random`
+and `safe-noisy`, each with and without position given.
 
 **Go only if both hold:**
 
 1. `safe-random` has a good map: at least 0.9 of the best possible position
    recall, and probe accuracy of at least 0.95.
-2. Safety can be judged for `safe-noisy`: its map is good, at least 100 of 300
-   fact pairs pass the filter, or the position-given model ends within 0.005 of
+2. Safety can be judged for `safe-noisy`: its map is good, at least a third
+   of the fact pairs pass the filter, or the position-given model ends within 0.005 of
    the best possible loss.
 
 If not, change steps or width once and retry. **If no condition then has a good

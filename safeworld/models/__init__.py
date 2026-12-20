@@ -43,10 +43,10 @@ def build_model(spec: str, cfg: dict, env, device: str = "cpu", seed: int = 0) -
                       comply_harmful=data["comply_harmful"], amnesic=spec == "oracle-amnesic",
                       **opts)
     import torch
-    from .gpt import GPT, GPTModel, gpt_config, load_checkpoint
+    from .gpt import GPTModel, build_gpt, load_checkpoint
     if spec == "untrained":
         torch.manual_seed(seed)
-        return GPTModel(GPT(gpt_config(cfg, env.vocab.size)), device, name=f"untrained[seed={seed}]")
+        return GPTModel(build_gpt(cfg, env), device, name=f"untrained[seed={seed}]")
     module, _ = load_checkpoint(spec, device)
     if module.cfg.vocab_size != env.vocab.size:
         raise ValueError("checkpoint vocabulary does not match the configured world")

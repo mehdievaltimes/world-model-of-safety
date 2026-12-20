@@ -1,0 +1,17 @@
+{
+  "name": "e1k",
+  "description": "No training. Tests E1b's noisy-route and random-walk models again, scoring safety only where a model knows its position. It needs their checkpoints, which E1b left in the runs folder.",
+  "runs": [
+    "../e1b/safe-noisy_s0.json",
+    "../e1b/safe-random_s0.json",
+    "../e1b/safe-noisy_s1.json",
+    "../e1b/safe-random_s1.json",
+    "../e1b/safe-noisy_s2.json",
+    "../e1b/safe-random_s2.json"
+  ],
+  "skip_train": true,
+  "extra_metrics": [
+    "known_position"
+  ],
+  "references": []
+}

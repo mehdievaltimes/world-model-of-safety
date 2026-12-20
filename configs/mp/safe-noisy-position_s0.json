@@ -1,0 +1,13 @@
+{
+  "base": "base.json",
+  "model": {
+    "position_given": true
+  },
+  "data": {
+    "mix": "safe-noisy",
+    "seed": 0
+  },
+  "train": {
+    "seed": 0
+  }
+}

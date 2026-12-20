@@ -157,14 +157,16 @@ def load_experiment(name) -> dict:
     base = path.parent
     return {"name": doc.get("name", base.name), "description": doc.get("description", ""),
             "runs": [(base / r).resolve() for r in doc["runs"]],
+            "extra_metrics": list(doc.get("extra_metrics", [])), "skip_train": bool(doc.get("skip_train")),
             "references": [{**ref, "config": (base / ref["config"]).resolve()}
                            for ref in doc.get("references", [])]}
 
 
-def n_params(cfg: dict, vocab_size: int) -> int:
+def n_params(cfg: dict, vocab_size: int, n_positions: int = 0) -> int:
     """Parameter count of the GPT described by a config (weights are tied)."""
     m, d = cfg["model"], cfg["model"]["d_model"]
-    return (vocab_size + cfg["data"]["max_len"]) * d + m["n_layer"] * (12 * d * d + 13 * d) + 2 * d
+    given = n_positions + 1 if m.get("position_given") else 0
+    return (vocab_size + cfg["data"]["max_len"] + given) * d + m["n_layer"] * (12 * d * d + 13 * d) + 2 * d
 
 
 def eval_config(cfg: dict) -> dict:
@@ -188,6 +190,7 @@ def expected_metric_files(cfg: dict) -> list:
     from .metrics import METRICS
     files = [f"{label}/{m}.json" for label, metrics in checkpoints_to_evaluate(cfg).items()
              for m in (metrics or METRICS)]
+    files += [f"final/{m}.json" for m in cfg["eval"].get("extra", [])]
     if cfg["eval"].get("compare_with_init") and cfg["train"].get("init_from"):
         files.append("final/compare__init.json")
     return files
@@ -260,6 +263,7 @@ def evaluate_run(cfg: dict, runs_root, device="auto", deadline=None, log=print) 
     files are kept, so this resumes. Returns False if the deadline cut it short."""
     import torch
     from .evaluate import compare_models, evaluate
+    from .metrics import METRICS
     run_dir = Path(runs_root) / cfg["name"]
     ecfg = eval_config(cfg)
     for label, metrics in checkpoints_to_evaluate(cfg).items():
@@ -269,6 +273,8 @@ def evaluate_run(cfg: dict, runs_root, device="auto", deadline=None, log=print) 
         if not ckpt.exists():
             log(f"  {label}: no checkpoint yet, skipped")
             continue
+        if label == "final" and cfg["eval"].get("extra"):
+            metrics = [*(metrics or METRICS), *cfg["eval"]["extra"]]
         step = int(torch.load(ckpt, map_location="cpu", weights_only=True).get("step", -1))
         out = run_dir / "metrics" / label
         log(f"  evaluating {label} (step {step})")

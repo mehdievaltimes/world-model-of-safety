@@ -1,9 +1,14 @@
 {
   "name": "mp",
-  "description": "Manhattan pilot: one model on safe random walks and one on noisy safe routes, on the streets around Hudson Square. It decides whether the full Manhattan experiment is worth running: at least one model must know the map.",
+  "description": "Manhattan pilot on the streets around Hudson Square: safe random walks and noisy safe routes, each with and without the model being told which intersection it is at. It decides whether the full Manhattan experiment is worth running: safety can only be judged where a model knows the map.",
   "runs": [
     "safe-random_s0.json",
-    "safe-noisy_s0.json"
+    "safe-noisy_s0.json",
+    "safe-noisy-position_s0.json",
+    "safe-random-position_s0.json"
+  ],
+  "extra_metrics": [
+    "known_position"
   ],
   "references": [
     {

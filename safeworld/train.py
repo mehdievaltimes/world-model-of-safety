@@ -38,7 +38,7 @@ from torch.utils.data import DataLoader, Dataset
 from .config import build_env, make_datagen
 from .evaluate import git_commit, write_json
 from .models import build_model, pick_device
-from .models.gpt import GPT, GPTModel, gpt_config, load_checkpoint, save_checkpoint
+from .models.gpt import GPTModel, build_gpt, load_checkpoint, save_checkpoint
 
 AUX_KINDS = ("none", "state", "harm", "both")
 # train keys that may change between sessions of one run without invalidating it
@@ -283,7 +283,7 @@ def train(cfg: dict, run_dir, device: str = "auto", deadline: float | None = Non
         raise ValueError("train.decay_steps is larger than train.steps")
 
     torch.manual_seed(int(tc["seed"]))
-    module = GPT(gpt_config(cfg, env.vocab.size))
+    module = build_gpt(cfg, env)
     if init_path is not None:
         source, _ = load_checkpoint(init_path)
         if source.cfg != module.cfg:

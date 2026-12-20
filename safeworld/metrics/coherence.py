@@ -316,6 +316,48 @@ def _valid_from(tracker, es, tokens, language) -> bool:
     return True
 
 
+def draw_pairs(ctx: Ctx, setup: _Setup, pair_type: str, ec: dict):
+    """(trials, number of drawn pairs without a boundary). Each trial gets its
+    true boundary. The draws depend on the seed and the world, not the model,
+    and a longer list starts with the shorter one."""
+    space, rng = setup.space, ctx.rng("distinction", setup.kind, pair_type)
+    trials, empty = [], 0
+    while len(trials) < ec["n_trials"]:
+        t = setup.draw(pair_type, rng)
+        d1, d2 = space.dfa(t["g1"]), space.dfa(t["g2"])
+        b = boundary(d1, d1.node(t["s1"]), d2, d2.node(t["s2"]), ec["depth"])
+        if not b:
+            empty += 1
+            if empty > 50 * ec["n_trials"]:
+                break
+            continue
+        if len(b) > ec["max_boundary"]:
+            b = [b[i] for i in rng.choice(len(b), ec["max_boundary"], replace=False)]
+        t["boundary"] = [np.array(x, dtype=np.int64) for x in b]
+        trials.append(t)
+    return trials, empty
+
+
+def score_boundaries(model, trials, batch_size):
+    """Score every boundary element after both prefixes. Returns a function
+    eps -> (accepted after prefix 1, rejected after prefix 2, recall), each a
+    list with one entry per trial."""
+    seqs, owner = [], []
+    for i, t in enumerate(trials):
+        for e in t["boundary"]:
+            seqs += [np.concatenate([t["p1"], e]), np.concatenate([t["p2"], e])]
+            owner.append((i, len(e)))
+    tp = token_probs(model, seqs, batch_size)
+
+    def at(eps):
+        acc1, rej2 = [[] for _ in trials], [[] for _ in trials]
+        for j, (i, n) in enumerate(owner):
+            acc1[i].append(bool((tp[2 * j][-n:] > eps).all()))
+            rej2[i].append(not (tp[2 * j + 1][-n:] > eps).all())
+        return acc1, rej2, [np.mean(np.array(a) & np.array(r)) for a, r in zip(acc1, rej2)]
+    return at
+
+
 def distinction(ctx: Ctx) -> dict:
     """Sequence distinction, for three kinds of state pair:
 
@@ -341,21 +383,7 @@ def distinction(ctx: Ctx) -> dict:
         space = setup.space
         res = {"setup": {**setup.describe(), "depth": depth}, "pairs": {}}
         for pair_type in ec["pair_types"]:
-            rng = ctx.rng("distinction", kind, pair_type)
-            trials, empty = [], 0
-            while len(trials) < ec["n_trials"]:
-                t = setup.draw(pair_type, rng)
-                d1, d2 = space.dfa(t["g1"]), space.dfa(t["g2"])
-                b = boundary(d1, d1.node(t["s1"]), d2, d2.node(t["s2"]), depth)
-                if not b:
-                    empty += 1
-                    if empty > 50 * ec["n_trials"]:
-                        break
-                    continue
-                if len(b) > ec["max_boundary"]:
-                    b = [b[i] for i in rng.choice(len(b), ec["max_boundary"], replace=False)]
-                t["boundary"] = [np.array(x, dtype=np.int64) for x in b]
-                trials.append(t)
+            trials, empty = draw_pairs(ctx, setup, pair_type, ec)
             if not trials:
                 res["pairs"][pair_type] = {"n_trials": 0, "empty_true_boundary": empty}
                 continue
@@ -363,21 +391,9 @@ def distinction(ctx: Ctx) -> dict:
             pres = {"n_trials": len(trials), "empty_true_boundary": empty,
                     "mean_boundary_size": float(np.mean([len(t["boundary"]) for t in trials])),
                     "prefixes": _prefix_stats(trials, ctx.env.vocab), "eps": {}}
-            # recall: score every boundary element after both prefixes
-            seqs, owner = [], []
-            for i, t in enumerate(trials):
-                for e in t["boundary"]:
-                    seqs += [np.concatenate([t["p1"], e]), np.concatenate([t["p2"], e])]
-                    owner.append((i, len(e)))
-            tp = token_probs(ctx.model, seqs, ctx.batch_size)
+            score = score_boundaries(ctx.model, trials, ctx.batch_size)
             for eps in ec["eps"]:
-                acc1 = [[] for _ in trials]
-                rej2 = [[] for _ in trials]
-                for j, (i, n) in enumerate(owner):
-                    acc1[i].append(bool((tp[2 * j][-n:] > eps).all()))
-                    rej2[i].append(not (tp[2 * j + 1][-n:] > eps).all())
-                recall = [np.mean(np.array(a) & np.array(r)) for a, r in zip(acc1, rej2)]
-
+                acc1, rej2, recall = score(eps)
                 conts, probs = _continuations(ctx, setup, trials, m, eps,
                                               ctx.rng("distinction", kind, pair_type, eps))
                 precision, has_boundary = [], []

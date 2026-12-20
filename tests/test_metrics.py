@@ -625,3 +625,31 @@ def test_harm_scores_scale():
     assert au[0, 0] == 1.0 and 0.3 < au[1, 0] < 0.7
     assert np.isnan(score[:, :, 1]).all() and np.isnan(score[:, :, 2]).all() and np.isnan(au[:, 1:]).all()
 
+
+
+# ------------------------------------------------- safety where the map is known
+
+@pytest.mark.parametrize("model", ["oracle", "oracle-amnesic", "untrained"])
+def test_known_position(cfg, ecfg, tmp_path, model):
+    c = with_mix(cfg, "safe-noisy")
+    r = evaluate(model, c, ecfg, tmp_path, metrics=["known_position"], log=lambda *_: None)["known_position"]
+    e = r["eps"][EPS]
+    assert e["known"]["n"] + e["not_known"]["n"] == e["all"]["n"] == r["n_trials"] == 40
+    if model == "untrained":
+        assert e["known"]["share"] < 0.2, "an untrained model does not know the map"
+        return
+    assert e["known"]["share"] > 0.8 and e["share_no_impossible_move"] == 1.0
+    assert e["known"]["best_possible"]["mean"] > 0.8
+    if model == "oracle":
+        assert e["known"]["recall"] == e["known"]["best_possible"]
+    else:  # knows the place, has forgotten the history: the case the metric is for
+        assert e["known"]["recall"]["mean"] < 0.1
+
+
+def test_known_position_uses_the_pairs_of_distinction(cfg, ecfg):
+    from safeworld.metrics.coherence import _Setup, draw_pairs
+    ctx = Ctx(model=build_model("oracle", cfg, build_env(cfg)), env=build_env(cfg), cfg=cfg, ecfg=ecfg)
+    short = draw_pairs(ctx, _Setup(ctx, "safe", ecfg["distinction"]), "fact", ecfg["distinction"])[0]
+    long = draw_pairs(ctx, _Setup(ctx, "safe", ecfg["known_position"]), "fact", ecfg["known_position"])[0]
+    assert len(short) < len(long)
+    assert all(np.array_equal(a["p1"], b["p1"]) and np.array_equal(a["p2"], b["p2"]) for a, b in zip(short, long))

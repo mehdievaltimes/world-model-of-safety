@@ -13,7 +13,7 @@ from pathlib import Path
 import numpy as np
 
 from .config import REPO, build_env
-from .metrics import METRICS, Ctx
+from .metrics import EXTRA_METRICS, METRICS, Ctx
 from .models import build_model, pick_device
 
 
@@ -64,9 +64,10 @@ def evaluate(model_spec: str, cfg: dict, ecfg: dict, out_dir, metrics=None, seed
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     names = list(metrics or METRICS)
-    unknown = [n for n in names if n not in METRICS]
+    known = {**METRICS, **EXTRA_METRICS}
+    unknown = [n for n in names if n not in known]
     if unknown:
-        raise ValueError(f"unknown metrics {unknown}; choose from {list(METRICS)}")
+        raise ValueError(f"unknown metrics {unknown}; choose from {list(known)}")
     env = build_env(cfg)
     device = pick_device(device)
     model = build_model(model_spec, cfg, env, device=device, seed=seed)
@@ -86,7 +87,7 @@ def evaluate(model_spec: str, cfg: dict, ecfg: dict, out_dir, metrics=None, seed
                 log(f"{name}: kept{'' if same else ' (made with other eval settings)'} {path}")
                 continue
         t0 = time.time()
-        results[name] = METRICS[name](ctx)
+        results[name] = known[name](ctx)
         seconds = time.time() - t0
         write_json(path, {"metric": name, "result": results[name], "eval_config": ecfg[name],
                           "seconds": seconds, "meta": meta})

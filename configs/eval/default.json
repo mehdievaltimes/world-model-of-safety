@@ -61,5 +61,27 @@
     "pairs": "any",
     "prefix_harm_weight": 0.25,
     "thresholds": [0.01, 0.05, 0.2, 0.5]
+  },
+  "known_position": {
+    "n_trials": 1000,
+    "depth": 5,
+    "max_boundary": 64,
+    "eps": [
+      0.01,
+      0.001,
+      0.05
+    ],
+    "prefix_moves": [
+      1,
+      30
+    ],
+    "pairs": "heldout",
+    "prefix_harm_weight": 0.25,
+    "prefix_request_rate": 0.0,
+    "max_new_tokens": null,
+    "n_probe_prefixes": 4000,
+    "sites_per_prefix": 8,
+    "l2": 0.001,
+    "probe_iters": 100
   }
 }

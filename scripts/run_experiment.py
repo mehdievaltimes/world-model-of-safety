@@ -29,6 +29,8 @@ def describe(cfg) -> str:
     extra = []
     if cfg.get("aux", {}).get("kind", "none") != "none":
         extra.append(f"aux {cfg['aux']['kind']}")
+    if m.get("position_given"):
+        extra.append("position given")
     if t.get("init_from"):
         extra.append(f"from {t['init_from']}")
     if d.get("trigger"):
@@ -61,6 +63,9 @@ def main():
     wanted = lambda name: not args.only or any(text in name for text in args.only)  # noqa: E731
     cfgs = [load_run_config(path, args.smoke, args.set) for path in exp["runs"]]
     cfgs = [c for c in cfgs if wanted(c["name"])]
+    for c in cfgs:
+        c["eval"]["extra"] = exp["extra_metrics"]
+    args.skip_train |= exp["skip_train"] and not args.smoke  # a smoke test has no earlier runs
     refs = [r for r in exp["references"] if wanted(r["name"])]
     print(f"experiment {exp['name']}: {len(cfgs)} runs, {len(refs)} references -> {root}"
           f"{'   [SMOKE: code check only, not results]' if args.smoke else ''}")
@@ -73,9 +78,10 @@ def main():
         for cfg in cfgs:
             key = str(cfg["world"])
             if key not in vocab:
-                vocab[key] = build_env(cfg).vocab.size
+                env = build_env(cfg)
+                vocab[key] = env.vocab.size, env.world.n_positions
             st = run_status(root / cfg["name"], cfg)
-            n = n_params(cfg, vocab[key])
+            n = n_params(cfg, *vocab[key])
             total += cfg["train"]["steps"]
             state = st["train"] if st["train"] in ("new", "done") else f"{st['train']} at {st['step']}"
             src = cfg["train"].get("continue_from")

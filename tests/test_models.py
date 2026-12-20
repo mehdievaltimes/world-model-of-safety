@@ -279,3 +279,42 @@ def test_bayes_walk_beats_the_oracle_and_refuses_what_it_cannot_do(cfg, env):
         build_model("oracle-bayes", with_mix(cfg, "safe-optimal"), env)
     with pytest.raises(NotImplementedError):
         bayes.resid(rows)
+
+
+# ------------------------------------------------------- a model told its position
+
+@pytest.fixture(scope="module")
+def given(cfg, env):
+    return build_model("untrained", {**cfg, "model": {**cfg["model"], "position_given": True}}, env, seed=0)
+
+
+def test_given_positions_are_the_true_ones(given, env, batch):
+    tokens, lengths = batch
+    at = given.module.given_positions(torch.as_tensor(tokens)).numpy()
+    for row, where, n in zip(tokens, at, lengths):
+        assert (where[:n] == env.tracker.annotate(row[:n].tolist())["pos"]).all()
+
+
+def test_position_depends_on_position_and_move_only(env):
+    """So the extra input can never reveal a history fact."""
+    w = env.world
+    for a in range(w.n_actions):
+        for p in range(w.n_positions):
+            nxt = w.trans[w.pos == p, a]
+            assert len({int(w.pos[s]) if s >= 0 else -1 for s in nxt}) == 1
+
+
+def test_given_session_and_checkpoint(given, cfg, batch, tmp_path):
+    tokens, _ = batch
+    p = given.probs(tokens)
+    sess = given.session(len(tokens))
+    for t in range(12):
+        assert np.allclose(sess.append(tokens[:, t]), p[:, t], atol=1e-5)
+    save_checkpoint(tmp_path / "m.pt", given.module, cfg)
+    module, _ = load_checkpoint(tmp_path / "m.pt")
+    assert np.allclose(GPTModel(module).probs(tokens), p, atol=1e-6)
+
+
+def test_models_without_the_option_are_unchanged(gpt):
+    assert gpt.module.cfg.n_given == 0
+    assert not any("given" in k or "where" in k for k in gpt.module.state_dict())

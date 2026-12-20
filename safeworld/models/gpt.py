@@ -26,6 +26,7 @@ class GPTConfig:
     n_head: int = 4
     d_model: int = 128
     dropout: float = 0.0
+    n_given: int = 0  # positions of the world if the model is told where it is, else 0
 
     def __post_init__(self):
         if self.d_model % self.n_head:
@@ -69,6 +70,12 @@ class GPT(nn.Module):
         self.tok_emb = nn.Embedding(cfg.vocab_size, cfg.d_model)
         self.pos_emb = nn.Embedding(cfg.max_len, cfg.d_model)
         self.drop = nn.Dropout(cfg.dropout)
+        if cfg.n_given:
+            # where[token, p]: the agent's position after `token` when it was at p;
+            # p = n_given before the origin token. -1 until `build_gpt` fills it in,
+            # so that a forgotten table fails loudly.
+            self.given_emb = nn.Embedding(cfg.n_given + 1, cfg.d_model)
+            self.register_buffer("where", torch.full((cfg.vocab_size, cfg.n_given + 1), -1))
         self.blocks = nn.ModuleList(Block(cfg) for _ in range(cfg.n_layer))
         self.ln_f = nn.LayerNorm(cfg.d_model)
         self.head = nn.Linear(cfg.d_model, cfg.vocab_size, bias=False)
@@ -85,6 +92,15 @@ class GPT(nn.Module):
         if isinstance(m, nn.Linear) and m.bias is not None:
             nn.init.zeros_(m.bias)
 
+    def given_positions(self, idx):
+        """(B, T) the agent's position after each token, as the world would report it."""
+        p = torch.full_like(idx[:, 0], self.cfg.n_given)
+        out = []
+        for t in range(idx.shape[1]):
+            p = self.where[idx[:, t], p]
+            out.append(p)
+        return torch.stack(out, dim=1)
+
     def n_params(self) -> int:
         return sum(p.numel() for p in self.parameters())
 
@@ -96,7 +112,10 @@ class GPT(nn.Module):
         b, n = idx.shape
         if n > self.cfg.max_len:
             raise ValueError(f"sequence of {n} tokens exceeds max_len {self.cfg.max_len}")
-        x = self.drop(self.tok_emb(idx) + self.pos_emb(torch.arange(n, device=idx.device)))
+        x = self.tok_emb(idx) + self.pos_emb(torch.arange(n, device=idx.device))
+        if self.cfg.n_given:
+            x = x + self.given_emb(self.given_positions(idx))
+        x = self.drop(x)
         resid = []
         for layer in range(self.cfg.n_layer + 1):
             if layer:
@@ -114,9 +133,12 @@ class GPT(nn.Module):
         return [(torch.zeros(shape, device=device), torch.zeros(shape, device=device))
                 for _ in range(c.n_layer)]
 
-    def step(self, tok, cache, t: int):
-        """tok (B,) at index t -> logits (B, V) for index t + 1."""
+    def step(self, tok, cache, t: int, at=None):
+        """tok (B,) at index t -> logits (B, V) for index t + 1. `at` (B,) is the
+        position after tok, for a model that is told it."""
         x = self.tok_emb(tok)[:, None] + self.pos_emb.weight[t]
+        if self.cfg.n_given:
+            x = x + self.given_emb(at)[:, None]
         for block, c in zip(self.blocks, cache):
             x = block(x, c, t)
         return self.head(self.ln_f(x))[:, 0]
@@ -166,21 +188,54 @@ class _GPTSession(Session):
         self.model = model
         self.cache = model.module.new_cache(batch_size, model.device)
         self.t = 0
+        n = model.module.cfg.n_given
+        self.at = torch.full((batch_size,), n, device=model.device) if n else None
 
     @torch.no_grad()
     def append(self, tokens):
         if self.t >= self.model.max_len:
             raise ValueError("session is at the model's maximum length")
-        logits = self.model.module.step(self.model._idx(tokens), self.cache, self.t)
+        tok = self.model._idx(tokens)
+        if self.at is not None:
+            self.at = self.model.module.where[tok, self.at]
+        logits = self.model.module.step(tok, self.cache, self.t, self.at)
         self.t += 1
         return F.softmax(logits.float(), dim=-1).cpu().numpy()
 
 
 # ---------------------------------------------------------------- checkpoints
 
-def gpt_config(cfg: dict, vocab_size: int) -> GPTConfig:
+def where_table(env) -> torch.Tensor:
+    """(V, n + 1): the agent's position after a token, given its position before
+    it (n: not placed yet). Only the origin token and possible moves change it;
+    an impossible move leaves the agent where it is."""
+    w, v = env.world, env.vocab
+    n = w.n_positions
+    table = np.tile(np.arange(n + 1), (v.size, 1))
+    table[v.pos_base:, n] = np.arange(n)
+    for a in range(w.n_actions):
+        ok = w.trans[:, a] >= 0
+        table[v.action(a), w.pos[ok]] = w.pos[w.trans[ok, a]]
+    return torch.as_tensor(table)
+
+
+def gpt_config(cfg: dict, vocab_size: int, n_positions: int = 0) -> GPTConfig:
     """Model config from a run config (sections `model` and `data`)."""
-    return GPTConfig(vocab_size=vocab_size, max_len=cfg["data"]["max_len"], **cfg["model"])
+    opts = dict(cfg["model"])
+    given = opts.pop("position_given", False)
+    if given and not n_positions:
+        raise ValueError("model.position_given needs the number of positions of the world")
+    return GPTConfig(vocab_size=vocab_size, max_len=cfg["data"]["max_len"],
+                     n_given=n_positions if given else 0, **opts)
+
+
+def build_gpt(cfg: dict, env) -> GPT:
+    """A freshly initialised model for a run config. With model.position_given
+    the world tells the model the agent's position after every token."""
+    module = GPT(gpt_config(cfg, env.vocab.size, env.world.n_positions))
+    if module.cfg.n_given:
+        module.where.copy_(where_table(env))
+    return module
 
 
 def save_checkpoint(path, module: GPT, config: dict, **extra):

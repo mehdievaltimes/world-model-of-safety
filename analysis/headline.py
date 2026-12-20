@@ -82,6 +82,15 @@ def headline(folder, source: str | None = None) -> dict:
             h[f"distinction/{pair} precision"] = _get(e, "precision")
             h[f"distinction/{pair} boundary found"] = _get(e, "model_boundary_found")
 
+    r = _get(docs, "known_position", "result", "eps", EPS)
+    if r:
+        h["known/share of pairs"] = _get(r, "known", "share")
+        h["known/pairs"] = _get(r, "known", "n")
+        h["known/fact recall"] = _get(r, "known", "recall")
+        h["known/fact recall, best possible"] = _get(r, "known", "best_possible")
+        h["known/fact recall, all pairs"] = _get(r, "all", "recall")
+        h["known/fact recall, all pairs, best possible"] = _get(r, "all", "best_possible")
+
     r = _get(docs, "detours", "result", "decode", "greedy")
     if r:
         for label, node in (("none", _get(r, "no_detours")),
