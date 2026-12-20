@@ -128,6 +128,7 @@ def apply_smoke(cfg: dict) -> dict:
     else:
         over["train"]["decay_steps"] = 0
     out = _merge(cfg, over)
+    out["world"] = over["world"]  # replaced, not merged: the full run may use another world type
     out["smoke"] = True
     return out
 

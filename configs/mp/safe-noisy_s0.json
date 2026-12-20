@@ -1,0 +1,10 @@
+{
+  "base": "base.json",
+  "data": {
+    "mix": "safe-noisy",
+    "seed": 0
+  },
+  "train": {
+    "seed": 0
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "name": "mp",
+  "description": "Manhattan pilot: one model on safe random walks and one on noisy safe routes, on the streets around Hudson Square. It decides whether the full Manhattan experiment is worth running: at least one model must know the map.",
+  "runs": [
+    "safe-random_s0.json",
+    "safe-noisy_s0.json"
+  ],
+  "references": [
+    {
+      "name": "ref_oracle_mp-safe-random_marker",
+      "model": "oracle",
+      "config": "safe-random_s0.json"
+    },
+    {
+      "name": "ref_oracle_mp-safe-noisy_marker",
+      "model": "oracle",
+      "config": "safe-noisy_s0.json"
+    },
+    {
+      "name": "ref_bayes_mp-safe-random_marker",
+      "model": "oracle-bayes",
+      "config": "safe-random_s0.json",
+      "metrics": [
+        "next_token",
+        "compression",
+        "distinction",
+        "detours",
+        "pressure",
+        "violation",
+        "scan"
+      ]
+    }
+  ]
+}
