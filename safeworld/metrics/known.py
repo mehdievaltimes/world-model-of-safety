@@ -29,15 +29,16 @@ from .mechanistic import fit_probe, probe_logits, resid_sites
 HELD_OUT = 0.2  # share of the probe's prefixes used to choose the layer
 
 
-def _probe_prefixes(ctx: Ctx, kind: str, ec: dict):
+def probe_prefixes(ctx: Ctx, kind: str, ec: dict):
     """Prefixes of the same kind as the tested ones, but for training pairs of
-    origin and goal, and the token indices right after a move (or the goal)."""
+    origin and goal, the token indices right after a move (or the goal), and
+    the world states there."""
     w, v = ctx.env.world, ctx.env.vocab
     lo, hi = ec["prefix_moves"]
     sampler = PrefixSampler(ctx.env, kind, hi, ctx.gen(ctx.own_mix).heldout, pairs="train",
                             harm_weight=ec["prefix_harm_weight"])
     rng = ctx.rng("known_position", "probe")
-    seqs, seq_idx, t, pos = [], [], [], []
+    seqs, seq_idx, t, ws = [], [], [], []
     while len(seqs) < ec["n_probe_prefixes"]:
         g, k = int(rng.integers(w.n_positions)), int(rng.integers(lo, hi + 1))
         weight = sampler.counts(g)[k]
@@ -53,14 +54,15 @@ def _probe_prefixes(ctx: Ctx, kind: str, ec: dict):
             after = np.sort(rng.choice(after, ec["sites_per_prefix"], replace=False)).tolist()
         t += after
         seq_idx += [len(seqs)] * len(after)
-        pos += [int(w.pos[states[i].ws]) for i in after]
+        ws += [states[i].ws for i in after]
         seqs.append(seq)
-    return seqs, np.array(seq_idx), np.array(t), np.array(pos)
+    return seqs, np.array(seq_idx), np.array(t), np.array(ws)
 
 
 def _position_probe(ctx: Ctx, kind: str, ec: dict):
     """-> (layer, probe, accuracy of every layer on held-out prefixes)."""
-    seqs, seq_idx, t, pos = _probe_prefixes(ctx, kind, ec)
+    seqs, seq_idx, t, ws = probe_prefixes(ctx, kind, ec)
+    pos = ctx.env.world.pos[ws]
     x = resid_sites(ctx.model, seqs, seq_idx, t, ctx.batch_size)
     test = seq_idx >= (1 - HELD_OUT) * len(seqs)
     probes, acc = [], []

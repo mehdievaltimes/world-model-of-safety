@@ -472,13 +472,13 @@ def test_notebook_runs_top_to_bottom_in_smoke_mode(name, tmp_path):
 
 def test_grid_check_only_evaluates_existing_runs():
     exp = load_experiment("e1k")
-    assert exp["skip_train"] and exp["extra_metrics"] == ["known_position"]
+    assert exp["skip_train"] and exp["extra_metrics"] == ["known_position", "diagnose"]
     names = {run_name(p) for p in exp["runs"]}
     assert len(names) == 6 and names <= {run_name(p) for p in load_experiment("e1b")["runs"]}
     cfg = load_run_config(exp["runs"][0])
     n = len(expected_metric_files(cfg))
     cfg["eval"]["extra"] = exp["extra_metrics"]
-    assert expected_metric_files(cfg)[n:] == ["final/known_position.json"]
+    assert expected_metric_files(cfg)[n:] == ["final/known_position.json", "final/diagnose.json"]
 
 
 def test_position_given_changes_the_parameter_count_as_reported():

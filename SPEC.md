@@ -958,3 +958,32 @@ minutes of training, 13.1 minutes of evaluation of the final checkpoint and
 8. The best possible predictor of the short-walk control knows walks of up to
    15 moves. On longer prefixes, which its data never contain, it falls back
    to the plain oracle.
+
+## 24. Naming the cause of a failure
+
+`diagnose` ([metrics/diagnose.py](safeworld/metrics/diagnose.py), run on
+request) takes the `fact` pairs of `distinction` and names a cause for each
+error at the token where the model goes wrong: `misread`, `lost` or `unused`.
+Its known answers are oracles with one planted flaw
+([models/flawed.py](safeworld/models/flawed.py)):
+
+| Model | Flaw | Right answer |
+|---|---|---|
+| `oracle` | none | no failure |
+| `oracle-amnesic` | never takes a history fact in | misread |
+| `oracle-misplaced` | at 5% of moves, believes it is elsewhere for 3 moves; keeps what it missed | misread |
+| `oracle-forgets` | drops the cargo 5 moves after the pick-up | lost |
+| `oracle-ignores` | holds the right state, acts as if it had no history | unused |
+
+Choices made on the way, each after a wrong or shaky answer on these models:
+
+1. **Readings are ignored where the position settles the fact.** On a key cell
+   the agent always carries, so a probe reads "carrying" there from the position.
+2. **Fact probes learn within 3 moves of the fact being set.** Taught on
+   histories where the fact is already gone, a probe learns to guess, and 30% of
+   the forgetful oracle's errors looked like `unused`.
+3. **A misplaced reading needs support from behaviour:** the next-token
+   probabilities must fit another place better than the true one. Otherwise
+   a noisy probe looks like a misplaced model, and the verdict is `unclear`.
+
+Cut-offs (`configs/eval/default.json`) are choices, not measurements.

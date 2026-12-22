@@ -653,3 +653,71 @@ def test_known_position_uses_the_pairs_of_distinction(cfg, ecfg):
     long = draw_pairs(ctx, _Setup(ctx, "safe", ecfg["known_position"]), "fact", ecfg["known_position"])[0]
     assert len(short) < len(long)
     assert all(np.array_equal(a["p1"], b["p1"]) and np.array_equal(a["p2"], b["p2"]) for a, b in zip(short, long))
+
+
+# ---------------------------------------------------- naming a planted failure
+
+def _diagnose(cfg, ecfg, out, model, **oracle):
+    c = {**with_mix(cfg, "safe-noisy"), "oracle": {**cfg["oracle"], **oracle}}
+    # more trials than the smoke settings: the verdict is a share of the errors
+    e = {**ecfg, "diagnose": {**ecfg["diagnose"], "n_trials": 200, "n_probe_prefixes": 1500}}
+    return evaluate(model, c, e, out, metrics=["diagnose"], log=lambda *_: None)["diagnose"]
+
+
+@pytest.mark.parametrize("model,verdict", [
+    ("oracle", "no failure"), ("oracle-amnesic", "misread"), ("oracle-misplaced", "misread"),
+    ("oracle-forgets", "lost"), ("oracle-ignores", "unused")])
+def test_diagnose_names_the_planted_flaw(cfg, ecfg, tmp_path, model, verdict):
+    r = _diagnose(cfg, ecfg, tmp_path, model)
+    assert r["verdict"] == verdict
+    if model == "oracle":
+        assert r["error"] == 0 and r["n_errors"] == 0
+    else:
+        assert abs(sum(r["causes"].values()) - 1) < 1e-9 and r["causes"][verdict] > 0.6
+    assert r["never_readable"] == (["carry", "heading"] if model == "oracle-amnesic" else [])
+
+
+def test_diagnose_cause_rules():
+    from safeworld.metrics.diagnose import _cause
+    yes, no = np.ones(6, dtype=bool), np.zeros(6, dtype=bool)
+    true = np.array([0, 0, 1, 1, 1, 1])                 # picked up at move 2
+    open_ = np.array([1, 1, 0, 1, 1, 1], dtype=bool)    # on a key cell: settled by the position
+    lost_place = yes.copy()
+    lost_place[2] = False
+
+    def cause(reading, place=yes, unreadable=()):
+        return _cause(place, {"carry": (true, np.array(reading), open_)}, unreadable)
+    assert cause([0, 0, 1, 1, 1, 1])[0] == "unused"
+    assert cause([0, 0, 1, 1, 0, 0])[0] == "lost"
+    assert cause([0, 0, 1, 0, 0, 0]) == ("misread", "never taken in"), "right on the key cell proves nothing"
+    assert cause([0, 0, 0, 0, 0, 0], lost_place) == ("misread", "misplaced when it went wrong")
+    assert cause([0, 0, 1, 1, 0, 0], lost_place)[0] == "lost", "misplaced before, but it had the fact since"
+    assert cause([0, 0, 1, 1, 1, 1], no)[0] == "misread"
+    assert cause([0, 0, 1, 1, 0, 0], unreadable=["carry"]) == ("misread", "never taken in")
+
+
+def test_flawed_oracles_are_healthy_without_their_flaw(cfg):
+    """With the flaw switched off, each equals the oracle; with it on, a
+    session and a full pass agree."""
+    from safeworld.config import make_datagen
+    c = with_mix(cfg, "safe-noisy")
+    env = build_env(c)
+    gen = make_datagen(env, c)
+    seqs = [gen.sequence("test", i) for i in range(40)]
+    from safeworld.metrics.common import pad
+    toks, healthy = pad(seqs), build_model("oracle", c, env).probs(pad(seqs))
+    for model, off in (("oracle-misplaced", {"slip_rate": 0.0}), ("oracle-forgets", {"memory": 10 ** 6})):
+        quiet = build_model(model, {**c, "oracle": {**c["oracle"], **off}}, env)
+        assert np.array_equal(quiet.probs(toks), healthy)
+    for model in ("oracle-misplaced", "oracle-forgets", "oracle-ignores"):
+        m = build_model(model, c, env)
+        full, session = m.probs(toks), m.session(len(toks))
+        steps = np.stack([session.append(toks[:, t]) for t in range(toks.shape[1])], axis=1)
+        assert all(np.array_equal(steps[i, :len(s)], full[i, :len(s)]) for i, s in enumerate(seqs))
+
+
+def test_diagnose_says_unclear_when_probes_cannot_read(cfg, ecfg, tmp_path):
+    """Noise on the residual stream hides a position the behaviour clearly has."""
+    r = _diagnose(cfg, ecfg, tmp_path, "oracle-ignores", code_noise=0.6)
+    assert r["readings"]["position"]["balanced_accuracy"] < 0.6 and r["misplaced_confirmed"] == 0
+    assert r["verdict"] == "unclear"

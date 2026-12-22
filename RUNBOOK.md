@@ -54,7 +54,8 @@ model, so about 5 hours. If only the first
 two runs exist from an earlier session, run it again with the same runs folder:
 it adds the missing runs and the `known_position` metric.
 
-`e1k.ipynb` trains nothing. It adds `known_position` to six E1b runs, so it must
+`e1k.ipynb` trains nothing. It adds `known_position` and `diagnose` (SPEC.md,
+section 24) to six E1b runs and keeps what is already there, so it must
 run where E1b's checkpoints are: the same Google Drive, or Kaggle with E1b's
 output attached. The list it prints first must show those runs as `done`.
 

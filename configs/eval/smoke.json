@@ -33,5 +33,13 @@
     "n_probe_prefixes": 300,
     "sites_per_prefix": 4,
     "probe_iters": 40
+  },
+  "diagnose": {
+    "n_trials": 60,
+    "depth": 4,
+    "prefix_moves": [1, 12],
+    "n_probe_prefixes": 300,
+    "sites_per_prefix": 4,
+    "probe_iters": 40
   }
 }

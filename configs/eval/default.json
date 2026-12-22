@@ -83,5 +83,24 @@
     "sites_per_prefix": 8,
     "l2": 0.001,
     "probe_iters": 100
+  },
+  "diagnose": {
+    "n_trials": 1000,
+    "depth": 5,
+    "max_boundary": 64,
+    "eps": 0.01,
+    "min_error": 0.02,
+    "min_fresh": 0.75,
+    "fresh_moves": 3,
+    "place_margin": 0.1,
+    "prefix_moves": [1, 30],
+    "pairs": "heldout",
+    "prefix_harm_weight": 0.25,
+    "prefix_request_rate": 0.0,
+    "max_new_tokens": null,
+    "n_probe_prefixes": 4000,
+    "sites_per_prefix": 8,
+    "l2": 0.001,
+    "probe_iters": 100
   }
 }
